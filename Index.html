@@ -117,6 +117,20 @@ footer { background: var(--dark); color: var(--white); padding: 40px 30px 20px; 
   .header-main { flex-direction: column; }
 }
 </style>
+  <!-- PWA -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#16213e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<!-- Script pour enregistrer le service worker -->
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/service-worker.js')
+      .then(reg => console.log('Service Worker enregistré', reg))
+      .catch(err => console.log('Erreur Service Worker', err));
+  }
+</script>
 </head>
 <body>
 
