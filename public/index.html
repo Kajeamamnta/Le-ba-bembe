@@ -492,6 +492,8 @@
   <section id="section-genealogy" class="hidden">
     <div class="container">
       <h2 class="section-title">🌳 Arbre Généalogique</h2>
+      <h3 style="margin:0 0 15px;color:var(--dark);">👨‍👩‍👧 Familles du clan</h3>
+      <div id="familiesList" class="grid" style="margin-bottom:35px;"></div>
       <div class="tree-container">
         <h3 style="text-align:center;color:var(--primary);margin-bottom:30px;">Famille Fondatrice - Clan Mulonda (Exemple)</h3>
         <div class="tree">
@@ -515,7 +517,7 @@
           </div>
         </div>
         <div style="text-align:center;margin-top:30px;">
-          <button class="btn btn-primary" onclick="alert('Fonctionnalité backend requise pour ajouter des membres')">➕ Ajouter un membre à l'arbre</button>
+          <button class="btn btn-primary" onclick="addFamilyShortcut()">➕ Ajouter une famille</button>
         </div>
       </div>
     </div>
@@ -774,6 +776,45 @@ function showSection(sectionId, linkElement) {
   const link = linkElement || document.querySelector(`.nav-menu a[onclick*="'${sectionId}'"]`);
   if (link) link.classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (sectionId === 'genealogy') loadPublicFamilies();
+}
+
+// Liste des familles enregistrées (page Généalogie)
+async function loadPublicFamilies() {
+  const box = document.getElementById('familiesList');
+  if (!box || !token) return;
+  try {
+    const list = (await apiCall('GET', '/api/genealogy')).families;
+    if (!list.length) {
+      const hint = currentUser && currentUser.role === 'admin'
+        ? 'Ajoutez-en depuis le bouton ci-dessous ou le panneau Admin.' : 'Les familles seront bientôt ajoutées.';
+      box.innerHTML = `<p style="color:#5b6b8c;">Aucune famille enregistrée pour le moment. ${hint}</p>`;
+      return;
+    }
+    box.innerHTML = list.map(f => `
+      <div class="card" style="cursor:default;">
+        <div class="card-content">
+          <h3>🌳 Famille ${esc(f.name)}</h3>
+          <p>${esc(f.notes || '')}</p>
+          <div class="card-meta"><span>👥 ${esc(f.members ?? 0)} membres</span><span>📜 ${esc(f.generations ?? 0)} générations</span></div>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    box.innerHTML = `<p>❌ ${esc(e.message)}</p>`;
+  }
+}
+
+// Bouton « Ajouter une famille » : ouvre directement le formulaire (admin)
+async function addFamilyShortcut() {
+  if (!currentUser || currentUser.role !== 'admin') {
+    alert('Pour ajouter une famille, contactez un administrateur.');
+    return;
+  }
+  openAdmin();
+  const tabBtn = document.querySelector(".admin-tab[onclick*=\"'genealogy'\"]");
+  showAdminTab('genealogy', tabBtn);
+  await loadFamilies();
+  openFamilyForm();
 }
 
 function loadMembers() {
