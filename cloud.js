@@ -3,8 +3,26 @@
 // Variable d'environnement : CLOUDINARY_URL=cloudinary://CLE:SECRET@NOM_DU_CLOUD
 // ============================================================
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
-const match = /^cloudinary:\/\/([^:]+):([^@]+)@([^/?\s]+)/.exec((process.env.CLOUDINARY_URL || '').trim());
+const PATTERN = /cloudinary:\/\/([^:\s<>]+):([^@\s<>]+)@([^/?\s"'<>]+)/;
+
+// La valeur peut être une variable d'environnement ou un « Secret File » Render
+function findUrl(dirs = ['/etc/secrets', __dirname]) {
+  if (PATTERN.test(process.env.CLOUDINARY_URL || '')) return process.env.CLOUDINARY_URL;
+  for (const dir of dirs) {
+    try {
+      for (const name of fs.readdirSync(dir).filter(n => /^cloud.*(url|inary|\.env)|^\.env$/i.test(n) && !n.endsWith('.js'))) {
+        const content = fs.readFileSync(path.join(dir, name), 'utf8');
+        if (PATTERN.test(content)) return content;
+      }
+    } catch { /* dossier ou fichier illisible : on continue */ }
+  }
+  return '';
+}
+
+const match = PATTERN.exec(findUrl());
 const [apiKey, apiSecret, cloudName] = match ? match.slice(1) : [];
 const enabled = Boolean(match);
 const API = `https://api.cloudinary.com/v1_1/${cloudName}`;
