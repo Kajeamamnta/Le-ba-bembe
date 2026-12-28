@@ -47,6 +47,10 @@
     border-radius: 8px; font-size: 1em; transition: 0.3s;
   }
   .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 48px; }
+  .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 1.3em; cursor: pointer; padding: 8px; line-height: 1; opacity: 0.7; }
+  .pw-eye.on { opacity: 1; }
   .btn {
     padding: 12px 24px; border: none; border-radius: 8px;
     font-size: 1em; font-weight: 600; cursor: pointer; transition: 0.3s;
@@ -243,7 +247,10 @@
       </div>
       <div class="form-group">
         <label>🔒 Mot de passe</label>
-        <input type="password" id="loginPassword" required placeholder="••••••••">
+        <div class="pw-wrap">
+          <input type="password" id="loginPassword" required placeholder="••••••••" autocapitalize="none" autocomplete="current-password">
+          <button type="button" class="pw-eye" onclick="togglePassword('loginPassword', this)" aria-label="Afficher le mot de passe">👁️</button>
+        </div>
       </div>
       <button type="submit" class="btn btn-primary">Se connecter</button>
     </form>
@@ -255,7 +262,7 @@
       <div class="form-group"><label>📍 Lieu de résidence *</label><input type="text" id="regLocation" required></div>
       <div class="form-group"><label>🌳 Village d'origine *</label><input type="text" id="regVillage" required></div>
       <div class="form-group"><label>👨‍👩‍👧 Nom du clan</label><input type="text" id="regClan"></div>
-      <div class="form-group"><label>🔒 Mot de passe *</label><input type="password" id="regPassword" required minlength="6"></div>
+      <div class="form-group"><label>🔒 Mot de passe *</label><div class="pw-wrap"><input type="password" id="regPassword" required minlength="6" autocapitalize="none" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePassword('regPassword', this)" aria-label="Afficher le mot de passe">👁️</button></div></div>
       <div class="form-group"><label><input type="checkbox" required> J'accepte les conditions</label></div>
       <button type="submit" class="btn btn-primary">S'inscrire</button>
     </form>
@@ -554,6 +561,15 @@ function esc(t) {
   return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 const withName = u => ({ ...u, name: `${u.firstName} ${u.lastName || ''}`.trim() });
+
+function togglePassword(id, btn) {
+  const input = document.getElementById(id);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁️';
+  btn.classList.toggle('on', show);
+  btn.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+}
 
 async function api(url, body) {
   const headers = { 'Content-Type': 'application/json' };
