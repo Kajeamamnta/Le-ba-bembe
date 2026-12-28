@@ -223,6 +223,125 @@
     .admin-content { padding: 15px; }
     .data-table { display: block; overflow-x: auto; }
   }
+
+  /* ============================================================
+     THEME "NÉOMORPHISME BLEU" (surcouche d'apparence)
+     Pour revenir à l'ancien style : supprimer ce bloc.
+     ============================================================ */
+  :root {
+    --primary: #2563eb;
+    --secondary: #38bdf8;
+    --accent: #1d4ed8;
+    --dark: #1e2a4a;
+    --light: #e8edf5;
+    --white: #f4f7fc;
+    --danger: #e11d48;
+    --grad: linear-gradient(135deg, #5ad1ff 0%, #2563eb 100%);
+    --raised: 9px 9px 20px #c3cbd9, -9px -9px 20px #ffffff;
+    --raised-sm: 5px 5px 12px #c3cbd9, -5px -5px 12px #ffffff;
+    --inset: inset 4px 4px 9px #c9d1de, inset -4px -4px 9px #ffffff;
+    --glow: 0 10px 22px rgba(37,99,235,0.38);
+    --shadow: var(--raised-sm);
+  }
+  * { font-family: 'Poppins', 'Segoe UI', Roboto, Tahoma, sans-serif; }
+  body { background: var(--light); color: var(--dark); }
+
+  /* Connexion / inscription */
+  #authScreen { background: var(--grad); }
+  .auth-container {
+    background: var(--light); border-radius: 34px; padding: 34px 28px;
+    box-shadow: 0 24px 60px rgba(20,40,120,0.35);
+  }
+  .auth-logo > div:first-child {
+    width: 86px; height: 86px; margin: 0 auto 14px; border-radius: 50%;
+    background: var(--grad); display: flex; align-items: center; justify-content: center;
+    font-size: 2.4rem !important; box-shadow: var(--glow);
+  }
+  .auth-logo h1 { color: var(--dark); letter-spacing: 0.5px; }
+  .auth-logo p { color: #5b6b8c; font-style: normal; font-size: 0.9em; }
+  .auth-tabs { border-bottom: none; background: var(--light); border-radius: 20px; padding: 5px; box-shadow: var(--inset); }
+  .auth-tab { border-radius: 16px; color: #6b7a99; padding: 10px; }
+  .auth-tab.active { background: var(--grad); color: #fff; border-bottom: none; box-shadow: var(--glow); }
+  .form-group label { color: #4a5a7d; }
+  .form-group input, .form-group select, .form-group textarea {
+    border: none; border-radius: 18px; padding: 14px 16px;
+    background: var(--light); box-shadow: var(--inset); color: var(--dark);
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: 2px solid rgba(37,99,235,0.45); outline-offset: 1px;
+  }
+  .form-group input[type="checkbox"] { width: auto; box-shadow: none; }
+
+  /* Boutons */
+  .btn { border-radius: 999px; letter-spacing: 0.4px; }
+  .btn-primary, .btn-accent {
+    background: var(--grad); color: #fff; box-shadow: var(--glow); padding: 14px 24px;
+  }
+  .btn-primary:hover, .btn-accent:hover { background: var(--grad); filter: brightness(1.08); transform: translateY(-2px); }
+  .btn-secondary { background: var(--light); color: var(--primary); box-shadow: var(--raised-sm); }
+  .btn-danger { background: linear-gradient(135deg, #fb7185, #e11d48); box-shadow: 0 8px 18px rgba(225,29,72,0.3); }
+  .pw-eye { opacity: 0.8; }
+
+  /* En-tête */
+  header { background: var(--light); box-shadow: 0 8px 22px rgba(160,172,196,0.45); }
+  .header-top { background: var(--grad); }
+  .logo-icon { background: var(--grad); box-shadow: var(--glow); }
+  .logo-text h2 { color: var(--dark); }
+  .logo-text p { color: var(--primary); }
+  .nav-menu a { color: #4a5a7d; border-radius: 999px; }
+  .nav-menu a:hover, .nav-menu a.active { background: var(--grad); color: #fff; box-shadow: var(--glow); }
+  .user-avatar { background: var(--grad); box-shadow: var(--glow); }
+
+  /* Bandeau d'accueil */
+  .hero {
+    background: var(--grad); border-radius: 0 0 44px 44px;
+    padding: 64px 24px 72px; box-shadow: 0 18px 40px rgba(37,99,235,0.28);
+  }
+  .stat-number { color: #fff; }
+
+  /* Contenus */
+  .section-title { color: var(--dark); border-bottom: none; position: relative; padding-bottom: 12px; }
+  .section-title::after {
+    content: ''; position: absolute; left: 0; bottom: 0; width: 56%; height: 5px;
+    border-radius: 999px; background: var(--grad);
+  }
+  .card { background: var(--light); border-radius: 26px; box-shadow: var(--raised); }
+  .card:hover { transform: translateY(-4px); box-shadow: 12px 12px 26px #bcc5d4, -12px -12px 26px #ffffff; }
+  .card-image { background: var(--grad); }
+  .card-content h3 { color: var(--dark); }
+  .card-content p { color: #5b6b8c; }
+  .card-meta { color: #7a89a8; }
+  .news-feed, .tree-container { background: var(--light); border-radius: 26px; box-shadow: var(--raised); }
+  .news-item { border-bottom: 1px solid rgba(160,172,196,0.35); }
+  .news-item h4 { color: var(--dark); }
+  .news-tag { background: var(--grad); color: #fff; }
+  .tree-node { background: var(--grad); border-radius: 18px; box-shadow: var(--glow); }
+  .tree-node.female { background: linear-gradient(135deg, #a78bfa, #6366f1); }
+
+  /* Messagerie et assistant */
+  .chat-widget { background: var(--light); border-radius: 30px; box-shadow: 0 24px 60px rgba(20,40,120,0.35); }
+  .chat-header { background: var(--grad); }
+  .chat-messages { background: linear-gradient(180deg, #5ab8f5 0%, #2f6df0 100%); }
+  .message { border-radius: 18px; }
+  .message.received { background: rgba(255,255,255,0.28); color: #fff; border: none; border-top-left-radius: 4px; }
+  .message.sent { background: #fff; color: var(--primary); border-top-right-radius: 4px; }
+  .chat-input { background: var(--light); border-top: none; padding: 14px; }
+  .chat-input input { border: none; border-radius: 999px; padding: 12px 16px; background: var(--light); box-shadow: var(--inset); }
+  .chat-toggle { background: var(--grad); box-shadow: var(--glow); }
+  .ai-fab { background: linear-gradient(135deg, #a78bfa, #6366f1); box-shadow: 0 10px 22px rgba(99,102,241,0.38); }
+
+  /* Administration */
+  .admin-panel { background: rgba(20,32,70,0.7); }
+  .admin-content { background: var(--light); border-radius: 28px; }
+  .admin-tab { background: var(--light); box-shadow: var(--raised-sm); border-radius: 999px; color: #4a5a7d; }
+  .admin-tab.active { background: var(--grad); color: #fff; box-shadow: var(--glow); }
+  .data-table th { background: var(--grad); }
+  .data-table td { border-bottom: 1px solid rgba(160,172,196,0.35); }
+
+  /* Pied de page */
+  footer { background: #17224a; }
+  .footer-col h4 { color: #7dd3fc; }
+  .footer-col a:hover { color: #7dd3fc; }
 </style>
 </head>
 <body>

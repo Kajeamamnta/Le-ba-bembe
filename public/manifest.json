@@ -4,8 +4,8 @@
   "description": "Application communautaire du clan Ba Bembe",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a1a2e",
-  "theme_color": "#16213e",
+  "background_color": "#e8edf5",
+  "theme_color": "#2563eb",
   "orientation": "portrait",
   "icons": [
     {
