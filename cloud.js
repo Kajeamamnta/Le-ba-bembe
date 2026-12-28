@@ -13,7 +13,7 @@ function findUrl(dirs = ['/etc/secrets', __dirname]) {
   if (PATTERN.test(process.env.CLOUDINARY_URL || '')) return process.env.CLOUDINARY_URL;
   for (const dir of dirs) {
     try {
-      for (const name of fs.readdirSync(dir).filter(n => /^cloud.*(url|inary|\.env)|^\.env$/i.test(n) && !n.endsWith('.js'))) {
+      for (const name of fs.readdirSync(dir).filter(n => /^cloud|^\.env$/i.test(n) && !n.endsWith('.js'))) {
         const content = fs.readFileSync(path.join(dir, name), 'utf8');
         if (PATTERN.test(content)) return content;
       }
