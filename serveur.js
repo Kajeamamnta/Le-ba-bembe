@@ -93,6 +93,8 @@ function saveDB() {
 
 // ---------- Copie de la base dans le Cloud (survit aux redémarrages) ----------
 let cloudReady = false; // vrai seulement si la sauvegarde a pu être relue
+// Cause affichée dans /api/health (ne contient aucun secret)
+let cloudProblem = cloud.enabled ? null : 'Aucune adresse cloudinary://CLE:SECRET@NOM trouvée';
 let backupTimer = null;
 let backupQueue = Promise.resolve();
 
@@ -125,9 +127,11 @@ async function initDB() {
       cloudReady = true;
     } catch (e) {
       // On ne sauvegarde rien, pour ne pas écraser la copie existante
+      cloudProblem = /^Cloudinary \d+$/.test(e.message) ? e.message : 'Connexion à Cloudinary impossible';
       console.error('⚠️ Cloud indisponible, vidéos et sauvegarde désactivées :', e.message);
     }
   }
+  if (cloudProblem) console.error('⚠️ Stockage vidéo inactif :', cloudProblem);
   loadDB();
   scheduleBackup();
 }
@@ -157,7 +161,7 @@ const requireAdmin = (req, res, next) => {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, videoStorage: cloudReady });
+  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, videoStorage: cloudReady, videoStorageProblem: cloudProblem });
 });
 
 // INSCRIPTION
