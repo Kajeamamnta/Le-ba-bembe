@@ -342,6 +342,16 @@
   .family-form { background: var(--light); border-radius: 22px; padding: 20px; margin: 10px 0 20px; box-shadow: var(--raised-sm); }
   .family-form h4 { color: var(--dark); margin-bottom: 14px; }
 
+  /* Vidéos */
+  .video-card:hover { transform: none; }
+  .video-card video { width: 100%; max-height: 420px; background: #000; display: block; }
+  .video-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .video-action { border: none; border-radius: 999px; padding: 8px 12px; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); cursor: pointer; }
+  .video-action.on { color: var(--primary); box-shadow: var(--inset); font-weight: 600; }
+  .video-comment { padding: 8px 0; overflow-wrap: anywhere; }
+  .video-comment-form { display: flex; gap: 8px; margin-top: 8px; }
+  .video-comment-form input { flex: 1; min-width: 0; padding: 10px; border: none; border-radius: 999px; background: var(--light); box-shadow: var(--inset); }
+
   /* Pied de page */
   footer { background: #17224a; }
   .footer-col h4 { color: #7dd3fc; }
@@ -410,6 +420,7 @@
         <li><a onclick="showSection('genealogy', this)">🌳 Généalogie</a></li>
         <li><a onclick="showSection('news', this)">📰 Actualités</a></li>
         <li><a onclick="showSection('gallery', this)">🖼️ Galerie</a></li>
+        <li><a onclick="showSection('videos', this)">🎬 Vidéos</a></li>
         <li><a onclick="showSection('members', this)">👥 Membres</a></li>
         <li id="adminNav" class="hidden"><a onclick="openAdmin()" style="background:var(--danger);color:white;">⚙️ Admin</a></li>
       </ul>
@@ -544,6 +555,37 @@
         <div class="card"><div class="card-image" style="background:linear-gradient(135deg, #c0392b, var(--secondary));">👨‍👩‍👧</div><div class="card-content"><h3>Retrouvailles Familiales</h3><p>Réunion de famille - Décembre 2026</p></div></div>
         <div class="card"><div class="card-image" style="background:linear-gradient(135deg, var(--secondary), var(--primary));">🎨</div><div class="card-content"><h3>Artisanat Local</h3><p>Sculptures et objets traditionnels</p></div></div>
       </div>
+    </div>
+  </section>
+
+  <section id="section-videos" class="hidden">
+    <div class="container">
+      <h2 class="section-title">🎬 Vidéos de la communauté</h2>
+      <p id="videoNotReady" class="family-form hidden">⏳ Le stockage des vidéos n'est pas encore activé. Contactez l'administrateur.</p>
+      <div class="admin-tabs">
+        <button class="admin-tab video-tab active" onclick="showVideoTab('all', this)">🌍 Toutes</button>
+        <button class="admin-tab video-tab" onclick="showVideoTab('mine', this)">📁 Mes vidéos</button>
+        <button class="admin-tab video-tab" onclick="showVideoTab('saved', this)">☁️ Enregistrées</button>
+        <button class="admin-tab video-tab" onclick="showVideoTab('settings', this)">⚙️ Paramètres</button>
+      </div>
+      <div id="videoUploadBox" class="family-form">
+        <h4>➕ Ajouter une vidéo</h4>
+        <form id="videoForm" onsubmit="uploadVideo(event)">
+          <div class="form-group"><label>Vidéo *</label><input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm" required><small id="videoLimit"></small></div>
+          <div class="form-group"><label>Titre</label><input type="text" id="videoTitle" maxlength="120"></div>
+          <div class="form-group"><label>Qui peut la voir ?</label><select id="videoVisibility"><option value="public">Tous les membres</option><option value="private">Moi seulement</option></select></div>
+          <button type="submit" class="btn btn-primary" id="videoUploadButton">Publier</button>
+          <p id="videoStatus" style="margin-top:10px;"></p>
+        </form>
+      </div>
+      <div id="videoSettingsBox" class="family-form hidden">
+        <h4>⚙️ Mes paramètres vidéo</h4>
+        <div class="form-group"><label>Visibilité de mes vidéos</label><select id="videoDefaultVisibility"><option value="public">Tous les membres</option><option value="private">Moi seulement</option></select></div>
+        <div class="form-group"><label><input type="checkbox" id="videoApplyAll"> Appliquer aussi à mes vidéos déjà publiées</label></div>
+        <button class="btn btn-primary" onclick="saveVideoSettings()">💾 Enregistrer</button>
+        <p style="margin-top:12px;font-size:0.85em;">Vos vidéos sont gérées ci-dessous. « Moi seulement » masque une vidéo dans l'application (l'administrateur la voit toujours) ; un fichier déjà téléchargé ou son adresse directe reste accessible.</p>
+      </div>
+      <div class="grid" id="videoList"></div>
     </div>
   </section>
 
@@ -761,6 +803,7 @@ function enterSite() {
   if (currentUser.role === 'admin') document.getElementById('adminNav').classList.remove('hidden');
   loadMembers();
   loadUsersTable();
+  openSharedVideo();
 }
 
 function loadUsersTable() {
@@ -777,6 +820,8 @@ function showSection(sectionId, linkElement) {
   if (link) link.classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (sectionId === 'genealogy') loadPublicFamilies();
+  if (sectionId === 'videos') loadVideos();
+  else document.querySelectorAll('#videoList video').forEach(v => v.pause());
 }
 
 // Liste des familles enregistrées (page Généalogie)
@@ -978,5 +1023,6 @@ async function deleteFamily(id) {
 }
 document.getElementById('adminPanel').addEventListener('click', function(e) { if (e.target === this) closeAdmin(); });
 </script>
+<script src="/videos.js"></script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+// ============================================================
+// ☁️ CLOUDINARY : vidéos + sauvegarde de la base de données
+// Variable d'environnement : CLOUDINARY_URL=cloudinary://CLE:SECRET@NOM_DU_CLOUD
+// ============================================================
+const crypto = require('crypto');
+
+const match = /^cloudinary:\/\/([^:]+):([^@]+)@([^/?\s]+)/.exec((process.env.CLOUDINARY_URL || '').trim());
+const [apiKey, apiSecret, cloudName] = match ? match.slice(1) : [];
+const enabled = Boolean(match);
+const API = `https://api.cloudinary.com/v1_1/${cloudName}`;
+const BACKUP_ID = 'babembe/backup/database.json';
+
+// Signature demandée par Cloudinary : paramètres triés + secret, en SHA-1
+function signed(params) {
+  const all = { ...params, timestamp: Math.floor(Date.now() / 1000) };
+  const toSign = Object.keys(all).sort().map(k => `${k}=${all[k]}`).join('&');
+  return { ...all, signature: crypto.createHash('sha1').update(toSign + apiSecret).digest('hex'), api_key: apiKey };
+}
+
+// Informations sur un fichier (null s'il n'existe pas)
+async function resource(resourceType, type, publicId) {
+  const res = await fetch(`${API}/resources/${resourceType}/${type}/${publicId}?media_metadata=true`, {
+    headers: { Authorization: 'Basic ' + Buffer.from(`${apiKey}:${apiSecret}`).toString('base64') }
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
+  return res.json();
+}
+
+const downloadUrl = (resourceType, params) => `${API}/${resourceType}/download?` + new URLSearchParams(signed(params));
+
+async function destroyVideo(publicId) {
+  const res = await fetch(`${API}/video/destroy`, { method: 'POST', body: new URLSearchParams(signed({ public_id: publicId, invalidate: 'true' })) });
+  if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
+}
+
+// Sauvegarde privée (inaccessible sans signature)
+async function restoreBackup() {
+  if (!(await resource('raw', 'authenticated', BACKUP_ID))) return null;
+  const res = await fetch(downloadUrl('raw', { public_id: BACKUP_ID, type: 'authenticated' }));
+  if (!res.ok) throw new Error(`Téléchargement de la sauvegarde impossible (${res.status})`);
+  const text = await res.text();
+  JSON.parse(text); // refuse une sauvegarde illisible
+  return text;
+}
+
+async function uploadBackup(text) {
+  const form = new FormData();
+  Object.entries(signed({ public_id: BACKUP_ID, type: 'authenticated', overwrite: 'true', invalidate: 'true' })).forEach(([k, v]) => form.append(k, v));
+  form.append('file', new Blob([text], { type: 'application/json' }), 'database.json');
+  const res = await fetch(`${API}/raw/upload`, { method: 'POST', body: form });
+  if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
+}
+
+module.exports = { enabled, API, signed, resource, downloadUrl, destroyVideo, restoreBackup, uploadBackup };

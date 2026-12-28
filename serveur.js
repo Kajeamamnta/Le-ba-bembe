@@ -13,6 +13,8 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const cloud = require('./cloud');
+const videoRoutes = require('./videos');
 
 const app = express();
 const server = http.createServer(app);
@@ -55,6 +57,7 @@ const db = {
   messages: [],
   genealogy: [],
   media: [],
+  videos: [],
   settings: {
     siteName: 'Le Ba Bembe',
     contactEmail: 'contact@babembe.com',
@@ -85,9 +88,49 @@ function loadDB() {
 
 function saveDB() {
   fs.writeFileSync(path.join(DATA_DIR, 'database.json'), JSON.stringify(db, null, 2));
+  scheduleBackup();
 }
 
-loadDB();
+// ---------- Copie de la base dans le Cloud (survit aux redémarrages) ----------
+let cloudReady = false; // vrai seulement si la sauvegarde a pu être relue
+let backupTimer = null;
+let backupQueue = Promise.resolve();
+
+function flushBackup() {
+  clearTimeout(backupTimer);
+  backupTimer = null;
+  backupQueue = backupQueue
+    .then(() => cloud.uploadBackup(JSON.stringify(db)))
+    .catch(e => { console.error('⚠️ Sauvegarde Cloud échouée :', e.message); scheduleBackup(30000); });
+  return backupQueue;
+}
+
+function scheduleBackup(delay = 3000) {
+  if (cloudReady && !backupTimer) backupTimer = setTimeout(flushBackup, delay);
+}
+
+// Render envoie SIGTERM avant d'arrêter le serveur
+process.on('SIGTERM', () => {
+  (backupTimer ? flushBackup() : backupQueue).finally(() => process.exit(0));
+});
+
+async function initDB() {
+  if (cloud.enabled) {
+    try {
+      const dbFile = path.join(DATA_DIR, 'database.json');
+      if (!fs.existsSync(dbFile)) {
+        const backup = await cloud.restoreBackup();
+        if (backup) fs.writeFileSync(dbFile, backup);
+      }
+      cloudReady = true;
+    } catch (e) {
+      // On ne sauvegarde rien, pour ne pas écraser la copie existante
+      console.error('⚠️ Cloud indisponible, vidéos et sauvegarde désactivées :', e.message);
+    }
+  }
+  loadDB();
+  scheduleBackup();
+}
 
 // ============================================================
 // AUTHENTIFICATION
@@ -297,6 +340,9 @@ app.get('/api/media', authenticate, (req, res) => {
   res.json({ success: true, media: db.media });
 });
 
+// VIDÉOS DES MEMBRES
+videoRoutes(app, { db, saveDB, authenticate, isCloudReady: () => cloudReady });
+
 // PARAMÈTRES (Admin)
 app.get('/api/settings', authenticate, requireAdmin, (req, res) => {
   res.json({ success: true, settings: db.settings });
@@ -391,7 +437,7 @@ app.get('/', (req, res) => {
 // ============================================================
 // DÉMARRAGE DU SERVEUR
 // ============================================================
-server.listen(PORT, () => {
+initDB().then(() => server.listen(PORT, () => {
   console.log(`
 ╔══════════════════════════════════════════╗
 ║   🌍 LE BA BEMBE - SERVEUR DÉMARRÉ      ║
@@ -403,4 +449,4 @@ server.listen(PORT, () => {
 ║   📰 Posts: ${db.posts.length}                    ║
 ╚══════════════════════════════════════════╝
   `);
-});
+}));
