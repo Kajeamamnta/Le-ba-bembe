@@ -338,6 +338,10 @@
   .data-table th { background: var(--grad); }
   .data-table td { border-bottom: 1px solid rgba(160,172,196,0.35); }
 
+  /* Formulaire famille (admin) */
+  .family-form { background: var(--light); border-radius: 22px; padding: 20px; margin: 10px 0 20px; box-shadow: var(--raised-sm); }
+  .family-form h4 { color: var(--dark); margin-bottom: 14px; }
+
   /* Pied de page */
   footer { background: #17224a; }
   .footer-col h4 { color: #7dd3fc; }
@@ -639,14 +643,24 @@
 
     <div class="admin-section" id="admin-genealogy">
       <h3>Gestion de la généalogie</h3>
-      <button class="btn btn-accent" style="margin:15px 0;">➕ Ajouter une famille</button>
+      <button class="btn btn-accent" style="margin:15px 0;" onclick="openFamilyForm()">➕ Ajouter une famille</button>
+
+      <div id="familyForm" class="family-form hidden">
+        <h4 id="familyFormTitle">Nouvelle famille</h4>
+        <input type="hidden" id="familyId">
+        <div class="form-group"><label>Nom de la famille *</label><input type="text" id="familyName" maxlength="100" placeholder="Ex : Mulonda"></div>
+        <div class="form-group"><label>Nombre de membres</label><input type="number" id="familyMembers" min="0" inputmode="numeric" placeholder="0"></div>
+        <div class="form-group"><label>Nombre de générations</label><input type="number" id="familyGenerations" min="0" inputmode="numeric" placeholder="1"></div>
+        <div class="form-group"><label>Notes</label><textarea id="familyNotes" rows="3" maxlength="500" placeholder="Histoire, village d'origine, remarques..."></textarea></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" style="width:auto;" onclick="saveFamily()">💾 Enregistrer</button>
+          <button class="btn btn-secondary" onclick="closeFamilyForm()">Annuler</button>
+        </div>
+      </div>
+
       <table class="data-table">
         <thead><tr><th>Famille</th><th>Membres</th><th>Générations</th><th>Actions</th></tr></thead>
-        <tbody>
-          <tr><td>Mulonda</td><td>24</td><td>5</td><td><button class="btn btn-secondary" style="padding:5px 10px;">✏️</button></td></tr>
-          <tr><td>Kabamba</td><td>18</td><td>4</td><td><button class="btn btn-secondary" style="padding:5px 10px;">✏️</button></td></tr>
-          <tr><td>Kashala</td><td>15</td><td>4</td><td><button class="btn btn-secondary" style="padding:5px 10px;">✏️</button></td></tr>
-        </tbody>
+        <tbody id="genealogyTable"><tr><td colspan="4">Chargement...</td></tr></tbody>
       </table>
     </div>
 
@@ -840,6 +854,86 @@ function showAdminTab(tab, btn) {
   document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
   document.getElementById(`admin-${tab}`).classList.add('active');
   btn.classList.add('active');
+  if (tab === 'genealogy') loadFamilies();
+}
+
+// ---------- Gestion de la généalogie (admin) ----------
+let families = [];
+
+async function apiCall(method, url, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) throw new Error(data.message || 'Erreur serveur');
+  return data;
+}
+
+async function loadFamilies() {
+  const tbody = document.getElementById('genealogyTable');
+  try {
+    families = (await apiCall('GET', '/api/genealogy')).families;
+    renderFamilies();
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="4">❌ ${esc(e.message)}</td></tr>`;
+  }
+}
+
+function renderFamilies() {
+  const tbody = document.getElementById('genealogyTable');
+  if (!families.length) {
+    tbody.innerHTML = '<tr><td colspan="4">Aucune famille enregistrée. Appuyez sur « Ajouter une famille ».</td></tr>';
+    return;
+  }
+  tbody.innerHTML = families.map(f => `
+    <tr>
+      <td>${esc(f.name)}</td><td>${esc(f.members ?? 0)}</td><td>${esc(f.generations ?? 0)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-secondary" style="padding:6px 12px;" onclick="openFamilyForm('${esc(f.id)}')" aria-label="Modifier">✏️</button>
+        <button class="btn btn-danger" style="padding:6px 12px;" onclick="deleteFamily('${esc(f.id)}')" aria-label="Supprimer">🗑️</button>
+      </td>
+    </tr>`).join('');
+}
+
+function openFamilyForm(id) {
+  const f = id ? families.find(x => x.id === id) : null;
+  document.getElementById('familyFormTitle').textContent = f ? 'Modifier la famille' : 'Nouvelle famille';
+  document.getElementById('familyId').value = f ? f.id : '';
+  document.getElementById('familyName').value = f ? f.name : '';
+  document.getElementById('familyMembers').value = f ? (f.members ?? 0) : '';
+  document.getElementById('familyGenerations').value = f ? (f.generations ?? 0) : '';
+  document.getElementById('familyNotes').value = f ? (f.notes || '') : '';
+  const form = document.getElementById('familyForm');
+  form.classList.remove('hidden');
+  form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  document.getElementById('familyName').focus();
+}
+
+function closeFamilyForm() { document.getElementById('familyForm').classList.add('hidden'); }
+
+async function saveFamily() {
+  const id = document.getElementById('familyId').value;
+  const body = {
+    name: document.getElementById('familyName').value.trim(),
+    members: document.getElementById('familyMembers').value,
+    generations: document.getElementById('familyGenerations').value,
+    notes: document.getElementById('familyNotes').value.trim()
+  };
+  if (!body.name) { alert('❌ Le nom de la famille est obligatoire'); return; }
+  try {
+    await apiCall(id ? 'PUT' : 'POST', id ? `/api/genealogy/${encodeURIComponent(id)}` : '/api/genealogy', body);
+    closeFamilyForm();
+    await loadFamilies();
+  } catch (e) { alert('❌ ' + e.message); }
+}
+
+async function deleteFamily(id) {
+  const f = families.find(x => x.id === id);
+  if (!f || !confirm(`Supprimer la famille « ${f.name} » ? Cette action est définitive.`)) return;
+  try {
+    await apiCall('DELETE', `/api/genealogy/${encodeURIComponent(id)}`);
+    await loadFamilies();
+  } catch (e) { alert('❌ ' + e.message); }
 }
 document.getElementById('adminPanel').addEventListener('click', function(e) { if (e.target === this) closeAdmin(); });
 </script>

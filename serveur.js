@@ -226,11 +226,43 @@ app.get('/api/genealogy', authenticate, (req, res) => {
   res.json({ success: true, families: db.genealogy });
 });
 
+// Nettoie les champs d'une famille (texte limité, nombres entiers positifs)
+const cleanFamily = body => {
+  const out = {};
+  if (typeof body?.name === 'string') out.name = body.name.trim().slice(0, 100);
+  if (typeof body?.notes === 'string') out.notes = body.notes.trim().slice(0, 500);
+  for (const k of ['members', 'generations']) {
+    if (body?.[k] !== undefined && body[k] !== '') {
+      const n = Math.floor(Number(body[k]));
+      if (Number.isFinite(n) && n >= 0) out[k] = Math.min(n, 100000);
+    }
+  }
+  return out;
+};
+
 app.post('/api/genealogy', authenticate, (req, res) => {
-  const family = { ...req.body, id: crypto.randomUUID(), createdBy: req.user.id, createdAt: new Date() };
+  const data = cleanFamily(req.body);
+  if (!data.name) return res.status(400).json({ success: false, message: 'Le nom de la famille est obligatoire' });
+  const family = { members: 0, generations: 1, notes: '', ...data, id: crypto.randomUUID(), createdBy: req.user.id, createdAt: new Date() };
   db.genealogy.push(family);
   saveDB();
   res.json({ success: true, family });
+});
+
+app.put('/api/genealogy/:id', authenticate, requireAdmin, (req, res) => {
+  const family = db.genealogy.find(f => f.id === req.params.id);
+  if (!family) return res.status(404).json({ success: false, message: 'Famille non trouvée' });
+  const data = cleanFamily(req.body);
+  if ('name' in data && !data.name) return res.status(400).json({ success: false, message: 'Le nom de la famille est obligatoire' });
+  Object.assign(family, data, { updatedAt: new Date() });
+  saveDB();
+  res.json({ success: true, family });
+});
+
+app.delete('/api/genealogy/:id', authenticate, requireAdmin, (req, res) => {
+  db.genealogy = db.genealogy.filter(f => f.id !== req.params.id);
+  saveDB();
+  res.json({ success: true, message: 'Famille supprimée' });
 });
 
 // MÉDIAS (Upload)
