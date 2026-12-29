@@ -428,6 +428,24 @@
   #callScreen .ringing, #callScreen.incoming .in-call { display: none; }
   #callScreen.incoming .ringing { display: flex; }
 
+  /* Arbre généalogique */
+  #treePanel { z-index: 10000; }
+  .family-history { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #treeView { overflow-x: auto; }
+  #treeView ul { list-style: none; padding-left: 18px; margin-left: 8px; border-left: 3px solid var(--secondary); }
+  #treeView ul.root { border: none; padding: 0; margin: 0; }
+  #treeView li { padding-top: 10px; min-width: 210px; }
+  .person { display: block; text-align: left; border: 2px solid transparent; border-radius: 16px; padding: 10px 16px; background: var(--grad); color: #fff; cursor: pointer; font-size: 0.95em; overflow-wrap: anywhere; }
+  .person small { display: block; opacity: 0.85; }
+  .person.female { background: linear-gradient(135deg, #a78bfa, #6366f1); }
+  .person.ancestor { background: linear-gradient(135deg, #f59e0b, #b45309); }
+  .person.selected { border-color: var(--dark); }
+  .person-editor { margin-top: 8px; padding: 14px; border-radius: 16px; background: var(--light); box-shadow: var(--raised-sm); }
+  .person-editor label { display: block; font-size: 0.85em; font-weight: 600; margin-bottom: 8px; }
+  .person-editor input, .person-editor select { display: block; width: 100%; padding: 10px; border: none; border-radius: 12px; background: var(--light); box-shadow: var(--inset); font-size: 16px; }
+  .person-editor > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .person-editor .btn { width: auto; padding: 8px 14px; font-size: 0.9em; }
+
   /* Pied de page */
   footer { background: #17224a; }
   .footer-col h4 { color: #7dd3fc; }
@@ -581,7 +599,7 @@
       <h2 class="section-title">🌳 Arbre Généalogique</h2>
       <h3 style="margin:0 0 15px;color:var(--dark);">👨‍👩‍👧 Familles du clan</h3>
       <div id="familiesList" class="grid" style="margin-bottom:35px;"></div>
-      <div class="tree-container">
+      <div class="tree-container" id="exampleTree">
         <h3 style="text-align:center;color:var(--primary);margin-bottom:30px;">Famille Fondatrice - Clan Mulonda (Exemple)</h3>
         <div class="tree">
           <div class="tree-level"><div class="tree-node"><div class="name">👴 Patriarche Mulonda I</div><div class="dates">1870 - 1952</div></div></div>
@@ -743,6 +761,19 @@
   </div>
 </div>
 
+<!-- ARBRE GÉNÉALOGIQUE -->
+<div class="admin-panel" id="treePanel">
+  <div class="admin-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+      <h2 style="color:var(--primary);" id="treeTitle"></h2>
+      <button class="btn btn-secondary" onclick="closeTree()" aria-label="Fermer">✕</button>
+    </div>
+    <p id="treeHint" style="font-size:0.9em;margin-bottom:12px;">👆 Touchez une case pour la modifier ou ajouter un enfant.</p>
+    <div id="treeView"></div>
+    <p id="treeHistory" style="white-space:pre-wrap;margin-top:16px;overflow-wrap:anywhere;"></p>
+  </div>
+</div>
+
 <!-- MON PROFIL -->
 <div class="admin-panel" id="profilePanel">
   <div class="admin-content" style="max-width:500px;">
@@ -842,9 +873,11 @@
         <h4 id="familyFormTitle">Nouvelle famille</h4>
         <input type="hidden" id="familyId">
         <div class="form-group"><label>Nom de la famille *</label><input type="text" id="familyName" maxlength="100" placeholder="Ex : Mulonda"></div>
-        <div class="form-group"><label>Nombre de membres</label><input type="number" id="familyMembers" min="0" inputmode="numeric" placeholder="0"></div>
+        <div class="form-group"><label>Ancêtres du clan</label><input type="text" id="familyAncestors" maxlength="300" placeholder="Noms des ancêtres"></div>
+        <div class="form-group"><label>Nom du père</label><input type="text" id="familyFather" maxlength="100"></div>
+        <div class="form-group"><label>Nom de la mère</label><input type="text" id="familyMother" maxlength="100"></div>
         <div class="form-group"><label>Nombre de générations</label><input type="number" id="familyGenerations" min="0" inputmode="numeric" placeholder="1"></div>
-        <div class="form-group"><label>Notes</label><textarea id="familyNotes" rows="3" maxlength="500" placeholder="Histoire, village d'origine, remarques..."></textarea></div>
+        <div class="form-group"><label>Historique</label><textarea id="familyNotes" rows="6" maxlength="5000" placeholder="Histoire de la famille, village d'origine..."></textarea></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-primary" style="width:auto;" onclick="saveFamily()">💾 Enregistrer</button>
           <button class="btn btn-secondary" onclick="closeFamilyForm()">Annuler</button>
@@ -852,8 +885,8 @@
       </div>
 
       <table class="data-table">
-        <thead><tr><th>Famille</th><th>Membres</th><th>Générations</th><th>Actions</th></tr></thead>
-        <tbody id="genealogyTable"><tr><td colspan="4">Chargement...</td></tr></tbody>
+        <thead><tr><th>Famille</th><th>Générations</th><th>Actions</th></tr></thead>
+        <tbody id="genealogyTable"><tr><td colspan="3">Chargement...</td></tr></tbody>
       </table>
     </div>
 
@@ -1005,31 +1038,6 @@ function showSection(sectionId, linkElement) {
   else document.querySelectorAll('#videoList video').forEach(v => v.pause());
 }
 
-// Liste des familles enregistrées (page Généalogie)
-async function loadPublicFamilies() {
-  const box = document.getElementById('familiesList');
-  if (!box || !token) return;
-  try {
-    const list = (await apiCall('GET', '/api/genealogy')).families;
-    if (!list.length) {
-      const hint = currentUser && currentUser.role === 'admin'
-        ? 'Ajoutez-en depuis le bouton ci-dessous ou le panneau Admin.' : 'Les familles seront bientôt ajoutées.';
-      box.innerHTML = `<p style="color:#5b6b8c;">Aucune famille enregistrée pour le moment. ${hint}</p>`;
-      return;
-    }
-    box.innerHTML = list.map(f => `
-      <div class="card" style="cursor:default;">
-        <div class="card-content">
-          <h3>🌳 Famille ${esc(f.name)}</h3>
-          <p>${esc(f.notes || '')}</p>
-          <div class="card-meta"><span>👥 ${esc(f.members ?? 0)} membres</span><span>📜 ${esc(f.generations ?? 0)} générations</span></div>
-        </div>
-      </div>`).join('');
-  } catch (e) {
-    box.innerHTML = `<p>❌ ${esc(e.message)}</p>`;
-  }
-}
-
 // Bouton « Ajouter une famille » : ouvre directement le formulaire (admin)
 async function addFamilyShortcut() {
   if (!currentUser || currentUser.role !== 'admin') {
@@ -1126,9 +1134,6 @@ function showAdminTab(tab, btn) {
   if (tab === 'genealogy') loadFamilies();
 }
 
-// ---------- Gestion de la généalogie (admin) ----------
-let families = [];
-
 async function apiCall(method, url, body) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -1138,74 +1143,9 @@ async function apiCall(method, url, body) {
   return data;
 }
 
-async function loadFamilies() {
-  const tbody = document.getElementById('genealogyTable');
-  try {
-    families = (await apiCall('GET', '/api/genealogy')).families;
-    renderFamilies();
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="4">❌ ${esc(e.message)}</td></tr>`;
-  }
-}
-
-function renderFamilies() {
-  const tbody = document.getElementById('genealogyTable');
-  if (!families.length) {
-    tbody.innerHTML = '<tr><td colspan="4">Aucune famille enregistrée. Appuyez sur « Ajouter une famille ».</td></tr>';
-    return;
-  }
-  tbody.innerHTML = families.map(f => `
-    <tr>
-      <td>${esc(f.name)}</td><td>${esc(f.members ?? 0)}</td><td>${esc(f.generations ?? 0)}</td>
-      <td style="white-space:nowrap;">
-        <button class="btn btn-secondary" style="padding:6px 12px;" onclick="openFamilyForm('${esc(f.id)}')" aria-label="Modifier">✏️</button>
-        <button class="btn btn-danger" style="padding:6px 12px;" onclick="deleteFamily('${esc(f.id)}')" aria-label="Supprimer">🗑️</button>
-      </td>
-    </tr>`).join('');
-}
-
-function openFamilyForm(id) {
-  const f = id ? families.find(x => x.id === id) : null;
-  document.getElementById('familyFormTitle').textContent = f ? 'Modifier la famille' : 'Nouvelle famille';
-  document.getElementById('familyId').value = f ? f.id : '';
-  document.getElementById('familyName').value = f ? f.name : '';
-  document.getElementById('familyMembers').value = f ? (f.members ?? 0) : '';
-  document.getElementById('familyGenerations').value = f ? (f.generations ?? 0) : '';
-  document.getElementById('familyNotes').value = f ? (f.notes || '') : '';
-  const form = document.getElementById('familyForm');
-  form.classList.remove('hidden');
-  form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  document.getElementById('familyName').focus();
-}
-
-function closeFamilyForm() { document.getElementById('familyForm').classList.add('hidden'); }
-
-async function saveFamily() {
-  const id = document.getElementById('familyId').value;
-  const body = {
-    name: document.getElementById('familyName').value.trim(),
-    members: document.getElementById('familyMembers').value,
-    generations: document.getElementById('familyGenerations').value,
-    notes: document.getElementById('familyNotes').value.trim()
-  };
-  if (!body.name) { alert('❌ Le nom de la famille est obligatoire'); return; }
-  try {
-    await apiCall(id ? 'PUT' : 'POST', id ? `/api/genealogy/${encodeURIComponent(id)}` : '/api/genealogy', body);
-    closeFamilyForm();
-    await loadFamilies();
-  } catch (e) { alert('❌ ' + e.message); }
-}
-
-async function deleteFamily(id) {
-  const f = families.find(x => x.id === id);
-  if (!f || !confirm(`Supprimer la famille « ${f.name} » ? Cette action est définitive.`)) return;
-  try {
-    await apiCall('DELETE', `/api/genealogy/${encodeURIComponent(id)}`);
-    await loadFamilies();
-  } catch (e) { alert('❌ ' + e.message); }
-}
 document.getElementById('adminPanel').addEventListener('click', function(e) { if (e.target === this) closeAdmin(); });
 </script>
+<script src="/genealogy.js"></script>
 <script src="/videos.js"></script>
 <script src="/feed.js"></script>
 <script src="/calls.js"></script>

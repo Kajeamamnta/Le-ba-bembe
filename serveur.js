@@ -297,15 +297,29 @@ app.get('/api/genealogy', authenticate, (req, res) => {
 });
 
 // Nettoie les champs d'une famille (texte limité, nombres entiers positifs)
+const cleanText = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+// Descendants : 12 niveaux et 500 personnes au maximum
+function cleanPeople(list, depth = 0, count = { n: 0 }) {
+  if (!Array.isArray(list)) return [];
+  return list.map(p => {
+    if (depth >= 12 || ++count.n > 500) throw new Error('Arbre trop grand');
+    return {
+      id: /^[a-z0-9]{2,30}$/i.test(p?.id) ? p.id : 'p' + crypto.randomBytes(6).toString('hex'),
+      name: cleanText(p?.name, 100) || 'Sans nom', partner: cleanText(p?.partner, 100), dates: cleanText(p?.dates, 100),
+      sex: p?.sex === 'F' ? 'F' : 'M', children: cleanPeople(p?.children, depth + 1, count)
+    };
+  });
+}
+
 const cleanFamily = body => {
   const out = {};
-  if (typeof body?.name === 'string') out.name = body.name.trim().slice(0, 100);
-  if (typeof body?.notes === 'string') out.notes = body.notes.trim().slice(0, 500);
-  for (const k of ['members', 'generations']) {
-    if (body?.[k] !== undefined && body[k] !== '') {
-      const n = Math.floor(Number(body[k]));
-      if (Number.isFinite(n) && n >= 0) out[k] = Math.min(n, 100000);
-    }
+  for (const [k, max] of Object.entries({ name: 100, ancestors: 300, father: 100, mother: 100, notes: 5000 })) {
+    if (typeof body?.[k] === 'string') out[k] = cleanText(body[k], max);
+  }
+  if (body?.generations !== undefined && body.generations !== '') {
+    const n = Math.floor(Number(body.generations));
+    if (Number.isFinite(n) && n >= 0) out.generations = Math.min(n, 1000);
   }
   return out;
 };
@@ -313,16 +327,22 @@ const cleanFamily = body => {
 app.post('/api/genealogy', authenticate, (req, res) => {
   const data = cleanFamily(req.body);
   if (!data.name) return res.status(400).json({ success: false, message: 'Le nom de la famille est obligatoire' });
-  const family = { members: 0, generations: 1, notes: '', ...data, id: crypto.randomUUID(), createdBy: req.user.id, createdAt: new Date() };
+  const family = { generations: 1, notes: '', ancestors: '', father: '', mother: '', children: [], ...data, id: crypto.randomUUID(), createdBy: req.user.id, createdAt: new Date() };
   db.genealogy.push(family);
   saveDB();
   res.json({ success: true, family });
 });
 
-app.put('/api/genealogy/:id', authenticate, requireAdmin, (req, res) => {
+// Modifiable par l'administrateur ou par le créateur de la famille
+app.put('/api/genealogy/:id', authenticate, (req, res) => {
   const family = db.genealogy.find(f => f.id === req.params.id);
   if (!family) return res.status(404).json({ success: false, message: 'Famille non trouvée' });
+  if (req.user.role !== 'admin' && family.createdBy !== req.user.id) return res.status(403).json({ success: false, message: 'Non autorisé' });
   const data = cleanFamily(req.body);
+  if (Array.isArray(req.body?.children)) {
+    try { data.children = cleanPeople(req.body.children); }
+    catch (e) { return res.status(400).json({ success: false, message: e.message }); }
+  }
   if ('name' in data && !data.name) return res.status(400).json({ success: false, message: 'Le nom de la famille est obligatoire' });
   Object.assign(family, data, { updatedAt: new Date() });
   saveDB();
