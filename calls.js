@@ -55,7 +55,7 @@ module.exports = function calls(app, io, { db, saveDB, authenticate, isCloudRead
 
   io.on('connection', socket => {
     const me = socket.user;
-    const fullName = `${me.firstName} ${me.lastName || ''}`.trim();
+    const fullName = () => [me.firstName, me.middleName, me.lastName].filter(Boolean).join(' ');
     socket.join(room(me.id));
     const reply = (ack, data) => typeof ack === 'function' && ack(data);
 
@@ -67,7 +67,7 @@ module.exports = function calls(app, io, { db, saveDB, authenticate, isCloudRead
       const callId = crypto.randomUUID();
       active.set(callId, { from: me.id, to: to.id, fromSocket: socket.id, toSocket: null, timer: setTimeout(() => end(callId, 'Pas de réponse'), RING_MS) });
       reply(ack, { callId });
-      io.to(room(to.id)).emit('call:incoming', { callId, name: fullName, video: data.video === true });
+      io.to(room(to.id)).emit('call:incoming', { callId, name: fullName(), video: data.video === true });
     });
 
     socket.on('call:accept', (data, ack) => {
@@ -107,7 +107,7 @@ module.exports = function calls(app, io, { db, saveDB, authenticate, isCloudRead
       lastVoice = Date.now();
       try {
         const message = {
-          id: crypto.randomUUID(), userId: me.id, author: fullName, text: '',
+          id: crypto.randomUUID(), userId: me.id, author: fullName(), text: '',
           audio: await storeAudio(buffer, type),
           duration: Math.min(Math.max(Math.round(Number(data.duration)) || 0, 0), 120),
           timestamp: new Date()

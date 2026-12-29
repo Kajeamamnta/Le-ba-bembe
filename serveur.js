@@ -38,6 +38,11 @@ const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
 if (!process.env.JWT_SECRET && !fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'));
 const JWT_SECRET = process.env.JWT_SECRET || fs.readFileSync(SECRET_FILE, 'utf8').trim();
 const publicUser = u => ({ ...u, password: undefined });
+const fullName = u => [u.firstName, u.middleName, u.lastName].filter(Boolean).join(' ');
+// Les coordonnées ne sont visibles que par le membre lui-même et l'administrateur
+const visibleUser = (u, viewer) => (viewer.role === 'admin' || viewer.id === u.id
+  ? publicUser(u)
+  : { ...publicUser(u), email: undefined, phone: undefined, birthPlace: undefined });
 const pick = (obj, keys) => Object.fromEntries(keys.filter(k => typeof obj?.[k] === 'string').map(k => [k, obj[k]]));
 
 // ============================================================
@@ -208,14 +213,14 @@ app.get('/api/auth/me', authenticate, (req, res) => {
 
 // UTILISATEURS
 app.get('/api/users', authenticate, (req, res) => {
-  const users = db.users.map(u => ({ ...u, password: undefined }));
+  const users = db.users.map(u => visibleUser(u, req.user));
   res.json({ success: true, users });
 });
 
 app.get('/api/users/:id', authenticate, (req, res) => {
   const user = db.users.find(u => u.id === req.params.id);
   if (!user) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
-  res.json({ success: true, user: { ...user, password: undefined } });
+  res.json({ success: true, user: visibleUser(user, req.user) });
 });
 
 app.put('/api/users/:id', authenticate, (req, res) => {
@@ -224,7 +229,24 @@ app.put('/api/users/:id', authenticate, (req, res) => {
   if (req.user.id !== user.id && req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Non autorisé' });
   
   // Un membre ne peut pas se donner le rôle admin
-  Object.assign(user, pick(req.body, ['firstName', 'lastName', 'phone', 'village', 'clan', 'location']));
+  const changes = pick(req.body, ['firstName', 'middleName', 'lastName', 'phone', 'village', 'clan', 'location', 'birthPlace']);
+  for (const k of Object.keys(changes)) changes[k] = changes[k].trim().slice(0, 100);
+  if (changes.firstName === '') return res.status(400).json({ success: false, message: 'Le prénom est obligatoire' });
+
+  // Changer d'email (= identifiant de connexion) demande le mot de passe actuel
+  if (typeof req.body.email === 'string') {
+    const email = req.body.email.trim().toLowerCase();
+    if (email !== user.email) {
+      if (req.user.id !== user.id) return res.status(403).json({ success: false, message: 'Seul le membre peut changer son email' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ success: false, message: 'Email invalide' });
+      if (db.users.some(u => u.email === email)) return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
+      if (typeof req.body.password !== 'string' || !bcrypt.compareSync(req.body.password, user.password)) {
+        return res.status(400).json({ success: false, message: 'Mot de passe actuel incorrect' });
+      }
+      changes.email = email;
+    }
+  }
+  Object.assign(user, changes);
   if (req.user.role === 'admin') {
     if (['admin', 'member'].includes(req.body.role)) user.role = req.body.role;
     if (typeof req.body.isActive === 'boolean') user.isActive = req.body.isActive;
@@ -249,7 +271,7 @@ app.get('/api/posts', (req, res) => {
 });
 
 app.post('/api/posts', authenticate, (req, res) => {
-  const post = { ...pick(req.body, ['title', 'content', 'category']), id: crypto.randomUUID(), type: 'member', author: req.user.firstName + ' ' + req.user.lastName, createdAt: new Date() };
+  const post = { ...pick(req.body, ['title', 'content', 'category']), id: crypto.randomUUID(), type: 'member', author: fullName(req.user), createdAt: new Date() };
   db.posts.push(post);
   saveDB();
   res.json({ success: true, post });
@@ -402,7 +424,7 @@ io.on('connection', (socket) => {
     const message = {
       id: crypto.randomUUID(),
       userId: socket.user.id,
-      author: `${socket.user.firstName} ${socket.user.lastName}`.trim(),
+      author: fullName(socket.user),
       text,
       timestamp: new Date()
     };

@@ -14,7 +14,7 @@ module.exports = function videoRoutes(app, { db, saveDB, authenticate, isCloudRe
   const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const nameOf = id => {
     const u = db.users.find(x => x.id === id);
-    return u ? `${u.firstName} ${u.lastName || ''}`.trim() : 'Ancien membre';
+    return u ? [u.firstName, u.middleName, u.lastName].filter(Boolean).join(' ') : 'Ancien membre';
   };
   const defaultVisibility = u => u.videoSettings?.defaultVisibility || 'public';
   const canSee = (v, u) => v.visibility === 'public' || v.ownerId === u.id || u.role === 'admin';
