@@ -47,7 +47,7 @@ function renderFeed(startId) {
     <div class="feed-slide" data-id="${esc(v.id)}">
       <video playsinline loop preload="none" poster="${esc(v.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.\w+$/, '.jpg'))}" data-src="${esc(v.url)}"></video>
       <div class="feed-paused">▶</div>
-      <div class="feed-info"><strong>@${esc(v.author)}</strong><p>${esc(v.title)}</p></div>
+      <div class="feed-info"><strong>@${esc(v.author)}</strong><p>${esc(v.title)}</p><small>👁️ ${shortCount(v.views || 0)} vues</small></div>
       <div class="feed-side">
         <div class="feed-avatar">${esc(v.author.charAt(0).toUpperCase())}</div>
         ${action('like', "J'aime", shortCount(v.likes))}
@@ -86,6 +86,8 @@ function activateSlide(slide) {
     } else if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
   });
   const video = slide.querySelector('video');
+  // Comptée comme vue après 3 secondes à l'écran
+  setTimeout(() => { if (feed.current === slide && !video.paused) countView(slide.dataset.id); }, 3000);
   video.currentTime = 0;
   video.muted = feed.muted;
   video.play().catch(() => {

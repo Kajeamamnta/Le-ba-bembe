@@ -195,3 +195,6 @@ function openSharedVideo() {
 }
 
 $v('videoList').addEventListener('click', onVideoAction);
+
+const countView = id => apiCall('POST', `/api/videos/${encodeURIComponent(id)}/view`).catch(() => {});
+$v('videoList').addEventListener('play', e => countView(e.target.closest('.video-card').dataset.id), true);

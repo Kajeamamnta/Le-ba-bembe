@@ -16,6 +16,7 @@ const crypto = require('crypto');
 const cloud = require('./cloud');
 const videoRoutes = require('./videos');
 const genealogyRoutes = require('./genealogy');
+const newsRoutes = require('./news');
 const callFeatures = require('./calls');
 
 const app = express();
@@ -175,7 +176,7 @@ const requireAdmin = (req, res, next) => {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, videoStorage: cloudReady, videoStorageProblem: cloudProblem });
+  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, videoStorage: cloudReady, videoStorageProblem: cloudProblem, news: (db.news?.status || []).map(s => ({ source: s.name, articles: s.count, error: s.error })) });
 });
 
 // INSCRIPTION
@@ -369,22 +370,8 @@ app.put('/api/settings', authenticate, requireAdmin, (req, res) => {
   res.json({ success: true, settings: db.settings });
 });
 
-// IA - Génération d'actualités (simulation)
-app.post('/api/ai/generate-news', authenticate, requireAdmin, (req, res) => {
-  const topics = ['Culture', 'Famille', 'Événement', 'Histoire', 'Solidarité'];
-  const newPost = {
-    id: Date.now().toString(),
-    title: `Actualité générée par IA - ${topics[Math.floor(Math.random() * topics.length)]}`,
-    content: 'Cette actualité a été sélectionnée automatiquement par notre système IA en fonction des tendances régionales et des intérêts de la communauté Ba Bembe.',
-    category: 'culture',
-    author: '🤖 Assistant IA',
-    type: 'ai-generated',
-    createdAt: new Date()
-  };
-  db.posts.unshift(newPost);
-  saveDB();
-  res.json({ success: true, post: newPost });
-});
+// ACTUALITÉS, ANNIVERSAIRES, ASSISTANT
+const newsFeatures = newsRoutes(app, { db, saveDB, authenticate, requireAdmin });
 
 // ============================================================
 // SOCKET.IO - CHAT TEMPS RÉEL
@@ -448,6 +435,7 @@ app.get('/', (req, res) => {
 // DÉMARRAGE DU SERVEUR
 // ============================================================
 initDB().then(() => server.listen(PORT, () => {
+  newsFeatures.start();
   console.log(`
 ╔══════════════════════════════════════════╗
 ║   🌍 LE BA BEMBE - SERVEUR DÉMARRÉ      ║

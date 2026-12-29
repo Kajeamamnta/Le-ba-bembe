@@ -25,6 +25,7 @@ module.exports = function videoRoutes(app, { db, saveDB, authenticate, isCloudRe
     author: nameOf(v.ownerId),
     mine: v.ownerId === u.id,
     canDelete: v.ownerId === u.id || u.role === 'admin',
+    views: v.views || 0,
     likes: v.likes.length, liked: v.likes.includes(u.id),
     saved: v.savedBy.includes(u.id),
     reposts: v.reposts.length, reposted: v.reposts.some(r => r.userId === u.id),
@@ -126,6 +127,20 @@ module.exports = function videoRoutes(app, { db, saveDB, authenticate, isCloudRe
     if (i >= 0) list.splice(i, 1); else list.push(req.user.id);
     send(req, res);
   };
+  // Une vue par membre, par vidéo et par jour (sert au classement)
+  app.post('/api/videos/:id/view', authenticate, load, (req, res) => {
+    const day = offset => new Date(Date.now() + 3600e3 - offset * 86400e3).toISOString().slice(0, 10);
+    const log = (req.video.viewLog = req.video.viewLog || {});
+    const today = (log[day(0)] = log[day(0)] || []);
+    if (!today.includes(req.user.id)) {
+      today.push(req.user.id);
+      req.video.views = (req.video.views || 0) + 1;
+      Object.keys(log).filter(d => d < day(30)).forEach(d => delete log[d]);
+      saveDB();
+    }
+    res.json({ success: true, views: req.video.views || 0 });
+  });
+
   app.post('/api/videos/:id/like', authenticate, load, toggle('likes'));
   app.post('/api/videos/:id/save', authenticate, load, toggle('savedBy'));
 
