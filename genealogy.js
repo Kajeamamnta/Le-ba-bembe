@@ -20,7 +20,7 @@ const known = name => (['', 'inconnu', 'inconnue', 'neant'].includes(key(name)) 
 const newId = () => crypto.randomUUID();
 
 function newPerson(data = {}) {
-  const p = { id: newId(), sex: 'M', fatherId: '', motherId: '', spouseIds: [], userId: '', auto: false };
+  const p = { id: newId(), sex: 'M', life: '', fatherId: '', motherId: '', spouseIds: [], userId: '', auto: false };
   for (const k of Object.keys(FIELDS)) p[k] = '';
   return Object.assign(p, data);
 }
@@ -114,7 +114,23 @@ module.exports = function genealogy(app, { db, saveDB, authenticate, requireAdmi
       if (v && (!self[k] || !changed || changed.includes(FROM_USER[k]))) self[k] = v;
     }
 
-    if (!relink) return;
+    // Ce que le membre déclare sur ses parents (en vie / décédé)
+    const declare = () => {
+      for (const field of ['father', 'mother']) {
+        if (changed && ![field, field + 'Life', field + 'DeathDate'].some(k => changed.includes(k))) continue;
+        const p = people.find(x => x.id === self[field + 'Id']);
+        // Un membre inscrit ne peut pas être déclaré décédé par un autre membre
+        if (!p || p.userId) continue;
+        const dead = p.life === 'deceased' || Boolean(p.deathDate);
+        if (user[field + 'Life'] === 'deceased') {
+          p.life = 'deceased';
+          const date = user[field + 'DeathDate'];
+          if (date && !p.deathDate && !(p.birthDate && date < p.birthDate)) p.deathDate = date;
+        } else if (user[field + 'Life'] === 'alive' && !dead) p.life = 'alive';
+      }
+    };
+
+    if (!relink) return declare();
     const previous = [self.fatherId, self.motherId];
     const parent = (name, sex, field) => {
       if (!known(name)) { if (changed?.includes(field)) self[field + 'Id'] = ''; return; }
@@ -131,6 +147,7 @@ module.exports = function genealogy(app, { db, saveDB, authenticate, requireAdmi
       const p = people.find(x => x.id === id);
       if (p?.auto && !p.userId && p.id !== family.ancestorId && !people.some(c => c.fatherId === id || c.motherId === id)) removePerson(family, id);
     }
+    declare();
   }
 
   function descends(people, person, ancestorId, seen = new Set()) {
@@ -171,6 +188,9 @@ module.exports = function genealogy(app, { db, saveDB, authenticate, requireAdmi
     for (const [k, max] of Object.entries(FIELDS)) if (typeof body?.[k] === 'string') person[k] = clean(body[k], max);
     for (const k of ['birthDate', 'deathDate']) if (person[k] && !/^\d{4}-\d{2}-\d{2}$/.test(person[k])) person[k] = '';
     if (['M', 'F'].includes(body?.sex)) person.sex = body.sex;
+    if (['', 'alive', 'deceased'].includes(body?.life)) person.life = body.life;
+    if (body?.life === 'alive') person.deathDate = '';
+    else if (person.deathDate) person.life = 'deceased';
     return person;
   };
   const familyFields = (body, family) => {
@@ -240,6 +260,15 @@ module.exports = function genealogy(app, { db, saveDB, authenticate, requireAdmi
     try { setParents(family, person, req.body); } catch (e) { return fail(res, e.message); }
     Object.assign(person, next, { fatherId: person.fatherId, motherId: person.motherId, auto: false });
     if (person.id === family.ancestorId) familyFields({ province: req.body.province, provenance: req.body.provenance }, family);
+    // La correction de l'administrateur apparaît aussi dans le profil des enfants inscrits
+    if (typeof req.body.life === 'string') {
+      for (const field of ['father', 'mother']) {
+        for (const child of family.people.filter(c => c[field + 'Id'] === person.id && c.userId)) {
+          const account = db.users.find(u => u.id === child.userId);
+          if (account) Object.assign(account, { [field + 'Life']: person.life, [field + 'DeathDate']: person.deathDate });
+        }
+      }
+    }
     // Le compte du membre reste identique à sa case
     const user = db.users.find(u => u.id === person.userId);
     if (user) {

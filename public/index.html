@@ -428,6 +428,11 @@
   #callScreen .ringing, #callScreen.incoming .in-call { display: none; }
   #callScreen.incoming .ringing { display: flex; }
 
+  /* En vie / Décédé */
+  .life > label { display: inline-flex; align-items: center; gap: 6px; margin: 6px 18px 6px 0; }
+  .life > label input { width: 20px; height: 20px; flex-shrink: 0; }
+  .life > span { display: block; font-weight: 600; }
+
   /* Arbre généalogique */
   #treePanel { z-index: 10000; }
   .family-history { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -502,7 +507,19 @@
       <p style="font-size:0.85em;margin-bottom:12px;">Écrivez les noms complets, toujours de la même façon. Si vous ne savez pas, écrivez « Inconnu ».</p>
       <div class="form-group"><label>Ancêtre de la famille *</label><input type="text" id="regAncestor" maxlength="100" required></div>
       <div class="form-group"><label>Nom complet du père *</label><input type="text" id="regFather" maxlength="100" required></div>
+      <div class="form-group life" id="regFatherLifeGroup">
+        <span>Votre père est</span>
+        <label><input type="radio" name="regFatherLife" value="alive" onchange="showDeathDate('regFather')"> En vie</label>
+        <label><input type="radio" name="regFatherLife" value="deceased" onchange="showDeathDate('regFather')"> Décédé(e)</label>
+        <div class="hidden" id="regFatherDeathBox"><label>Date du décès (si vous la connaissez)</label><input type="date" id="regFatherDeathDate"></div>
+      </div>
       <div class="form-group"><label>Nom complet de la mère *</label><input type="text" id="regMother" maxlength="100" required></div>
+      <div class="form-group life" id="regMotherLifeGroup">
+        <span>Votre mère est</span>
+        <label><input type="radio" name="regMotherLife" value="alive" onchange="showDeathDate('regMother')"> En vie</label>
+        <label><input type="radio" name="regMotherLife" value="deceased" onchange="showDeathDate('regMother')"> Décédé(e)</label>
+        <div class="hidden" id="regMotherDeathBox"><label>Date du décès (si vous la connaissez)</label><input type="date" id="regMotherDeathDate"></div>
+      </div>
       <div class="form-group"><label>Sexe *</label><select id="regSex" required><option value="">Choisir</option><option value="M">Homme</option><option value="F">Femme</option></select></div>
       <div class="form-group"><label>🔒 Mot de passe *</label><div class="pw-wrap"><input type="password" id="regPassword" required minlength="6" autocapitalize="none" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePassword('regPassword', this)" aria-label="Afficher le mot de passe">👁️</button></div></div>
       <div class="form-group"><label><input type="checkbox" required> J'accepte les conditions</label></div>
@@ -812,7 +829,19 @@
       <div class="form-group"><label>Date de naissance</label><input type="date" id="profBirthDate"></div>
       <div class="form-group"><label>Ancêtre de la famille</label><input type="text" id="profAncestor" maxlength="100"></div>
       <div class="form-group"><label>Nom complet du père</label><input type="text" id="profFather" maxlength="100"></div>
+      <div class="form-group life" id="profFatherLifeGroup">
+        <span>Votre père est</span>
+        <label><input type="radio" name="profFatherLife" value="alive" onchange="showDeathDate('profFather')"> En vie</label>
+        <label><input type="radio" name="profFatherLife" value="deceased" onchange="showDeathDate('profFather')"> Décédé(e)</label>
+        <div class="hidden" id="profFatherDeathBox"><label>Date du décès (si vous la connaissez)</label><input type="date" id="profFatherDeathDate"></div>
+      </div>
       <div class="form-group"><label>Nom complet de la mère</label><input type="text" id="profMother" maxlength="100"></div>
+      <div class="form-group life" id="profMotherLifeGroup">
+        <span>Votre mère est</span>
+        <label><input type="radio" name="profMotherLife" value="alive" onchange="showDeathDate('profMother')"> En vie</label>
+        <label><input type="radio" name="profMotherLife" value="deceased" onchange="showDeathDate('profMother')"> Décédé(e)</label>
+        <div class="hidden" id="profMotherDeathBox"><label>Date du décès (si vous la connaissez)</label><input type="date" id="profMotherDeathDate"></div>
+      </div>
       <div class="form-group"><label>Sexe</label><select id="profSex"><option value="">Choisir</option><option value="M">Homme</option><option value="F">Femme</option></select></div>
       <button type="submit" class="btn btn-primary">💾 Enregistrer</button>
     </form>
@@ -990,6 +1019,16 @@ function handleLogin(e) {
   });
 }
 
+// En vie / Décédé (inscription et profil)
+function lifeOf(id) { return document.querySelector(`input[name="${id}Life"]:checked`)?.value || ''; }
+function showDeathDate(id) { document.getElementById(id + 'DeathBox').classList.toggle('hidden', lifeOf(id) !== 'deceased'); }
+function parentStatus(prefix) {
+  return Object.fromEntries(['Father', 'Mother'].flatMap(who => {
+    const key = who.toLowerCase();
+    return [[key + 'Life', lifeOf(prefix + who)], [key + 'DeathDate', document.getElementById(prefix + who + 'DeathDate').value]];
+  }));
+}
+
 function handleRegister(e) {
   e.preventDefault();
   const val = id => document.getElementById(id).value.trim();
@@ -999,6 +1038,7 @@ function handleRegister(e) {
     email: val('regEmail'), phone: val('regPhone'), location: val('regLocation'),
     village: val('regVillage'), clan: val('regClan'),
     ancestor: val('regAncestor'), father: val('regFather'), mother: val('regMother'), sex: val('regSex'),
+    ...parentStatus('reg'),
     password: document.getElementById('regPassword').value
   });
 }
@@ -1021,6 +1061,14 @@ const FAMILY_PROFILE = ['profAncestor', 'profFather', 'profMother', 'profSex'];
 function openProfile() {
   for (const [id, key] of Object.entries(PROFILE_FIELDS)) document.getElementById(id).value = currentUser[key] || '';
   FAMILY_PROFILE.forEach(id => { document.getElementById(id).disabled = currentUser.role !== 'admin' && Boolean(currentUser[PROFILE_FIELDS[id]]); });
+  for (const who of ['Father', 'Mother']) {
+    const key = who.toLowerCase(), id = 'prof' + who;
+    const life = currentUser[key + 'Life'] || '', date = currentUser[key + 'DeathDate'] || '';
+    const member = currentUser.role !== 'admin';
+    document.querySelectorAll(`input[name="${id}Life"]`).forEach(r => { r.checked = r.value === life; r.disabled = member && life === 'deceased'; });
+    Object.assign(document.getElementById(id + 'DeathDate'), { value: date, disabled: member && life === 'deceased' && Boolean(date) });
+    showDeathDate(id);
+  }
   document.getElementById('profPassword').value = '';
   toggleProfilePassword();
   document.getElementById('profilePanel').classList.add('active');
@@ -1035,6 +1083,7 @@ async function saveProfile(event) {
   event.preventDefault();
   const body = {};
   for (const [id, key] of Object.entries(PROFILE_FIELDS)) body[key] = document.getElementById(id).value.trim();
+  Object.assign(body, parentStatus('prof'));
   body.password = document.getElementById('profPassword').value;
   try {
     currentUser = withName((await apiCall('PUT', `/api/users/${encodeURIComponent(currentUser.id)}`, body)).user);

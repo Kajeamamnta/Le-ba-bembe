@@ -39,6 +39,13 @@ const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
 if (!process.env.JWT_SECRET && !fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'));
 const JWT_SECRET = process.env.JWT_SECRET || fs.readFileSync(SECRET_FILE, 'utf8').trim();
 const publicUser = u => ({ ...u, password: undefined });
+// En vie / décédé pour le père et la mère ; la date n'est gardée que si décédé
+const parentStatus = body => Object.fromEntries(['father', 'mother'].flatMap(p => {
+  const life = ['alive', 'deceased'].includes(body?.[p + 'Life']) ? body[p + 'Life'] : '';
+  const date = body?.[p + 'DeathDate'];
+  const valid = life === 'deceased' && /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= new Date().toISOString().slice(0, 10);
+  return [[p + 'Life', life], [p + 'DeathDate', valid ? date : '']];
+}));
 const fullName = u => [u.firstName, u.middleName, u.lastName].filter(Boolean).join(' ');
 // Les coordonnées ne sont visibles que par le membre lui-même et l'administrateur
 const visibleUser = (u, viewer) => (viewer.role === 'admin' || viewer.id === u.id
@@ -174,7 +181,7 @@ app.get('/api/health', (req, res) => {
 // INSCRIPTION
 app.post('/api/auth/register', (req, res) => {
   if (!db.settings.registrationsOpen) return res.status(403).json({ success: false, message: 'Inscriptions fermées' });
-  const f = pick(req.body, ['firstName', 'lastName', 'email', 'password', 'phone', 'village', 'clan', 'location', 'middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother', 'sex']);
+  const f = pick(req.body, ['firstName', 'lastName', 'email', 'password', 'phone', 'village', 'clan', 'location', 'middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother', 'sex', 'fatherLife', 'fatherDeathDate', 'motherLife', 'motherDeathDate']);
   const email = (f.email || '').trim().toLowerCase();
   if (!f.firstName || !email || !f.password || f.password.length < 6) return res.status(400).json({ success: false, message: 'Champs requis manquants (mot de passe : 6 caractères minimum)' });
   if (db.users.find(u => u.email === email)) return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
@@ -186,7 +193,7 @@ app.post('/api/auth/register', (req, res) => {
     phone: f.phone || '', village: f.village || '', clan: f.clan || '',
     location: f.location || '', role: 'member',
     ...Object.fromEntries(['middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother'].map(k => [k, (f[k] || '').trim().slice(0, 100)])),
-    sex: f.sex === 'F' ? 'F' : 'M', isActive: true,
+    sex: f.sex === 'F' ? 'F' : 'M', ...parentStatus(f), isActive: true,
     createdAt: new Date()
   };
   db.users.push(newUser);
@@ -256,6 +263,15 @@ app.put('/api/users/:id', authenticate, (req, res) => {
     const value = v.trim().slice(0, 100);
     if (k === 'sex' && !['M', 'F'].includes(value)) continue;
     if ((req.user.role === 'admin' || !user[k]) && value !== (user[k] || '')) changes[k] = value;
+  }
+  // Un membre peut signaler un décès ; ensuite seul l'administrateur corrige
+  const status = parentStatus(req.body);
+  for (const p of ['father', 'mother']) {
+    if (!status[p + 'Life']) continue;
+    if (req.user.role !== 'admin' && user[p + 'Life'] === 'deceased' && user[p + 'DeathDate']) continue;
+    if (req.user.role !== 'admin' && user[p + 'Life'] === 'deceased' && status[p + 'Life'] !== 'deceased') continue;
+    changes[p + 'Life'] = status[p + 'Life'];
+    changes[p + 'DeathDate'] = status[p + 'DeathDate'];
   }
   const changed = Object.keys(changes).filter(k => changes[k] !== (user[k] || ''));
   Object.assign(user, changes);
