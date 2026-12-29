@@ -152,7 +152,7 @@ function sendToCloud(url, form, onProgress) {
 
 async function uploadVideo(event) {
   event.preventDefault();
-  const file = $v('videoFile').files[0];
+  const file = videoState.recording || $v('videoFile').files[0];
   if (!file) return;
   const button = $v('videoUploadButton');
   const status = $v('videoStatus');
@@ -170,6 +170,7 @@ async function uploadVideo(event) {
     status.textContent = 'Publication...';
     await apiCall('POST', '/api/videos', { publicId: uploaded.public_id, title: $v('videoTitle').value, visibility: $v('videoVisibility').value });
     $v('videoForm').reset();
+    setRecording(null);
     status.textContent = '✅ Vidéo publiée';
     await loadVideos();
   } catch (e) {

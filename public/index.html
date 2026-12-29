@@ -525,6 +525,25 @@
   /* Sur l'accueil, Messages et Assistant sont dans la grille : seule la bulle ▶ reste */
   body.on-home .chat-toggle, body.on-home .ai-fab { display: none; }
   body.on-home .play-fab { bottom: 100px; }
+  body.on-videos .chat-toggle, body.on-videos .ai-fab { display: none; }
+  body.on-videos .play-fab { bottom: 100px; }
+
+  /* Caméra */
+  #cameraBox { display: none; position: fixed; inset: 0; z-index: 9500; background: #000; color: #fff; flex-direction: column; }
+  #cameraBox.open { display: flex; }
+  #cameraView { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+  #cameraView.mirror { transform: scaleX(-1); }
+  .camera-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px; text-shadow: 0 1px 4px #000; }
+  .camera-top button { width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(0,0,0,0.45); color: #fff; font-size: 1.2rem; cursor: pointer; }
+  .camera-bottom { text-align: center; padding: 10px 12px 20px; }
+  .camera-bottom p { margin-bottom: 10px; font-size: 0.9rem; }
+  #cameraRecord { width: 74px; height: 74px; border-radius: 50%; border: 5px solid #fff; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  #cameraRecord i { width: 52px; height: 52px; border-radius: 50%; background: #e11d48; transition: 0.2s; }
+  #cameraBox[data-state="recording"] #cameraRecord i { width: 28px; height: 28px; border-radius: 6px; }
+  #cameraRecord:disabled { opacity: 0.4; }
+  .only-done { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #cameraBox[data-state="done"] .only-live, #cameraBox:not([data-state="done"]) .only-done { display: none; }
+  #cameraBox:not([data-state="ready"]) .only-ready { visibility: hidden; }
 </style>
 </head>
 <body class="on-home">
@@ -751,7 +770,9 @@
       <div id="videoUploadBox" class="family-form">
         <h4>➕ Ajouter une vidéo</h4>
         <form id="videoForm" onsubmit="uploadVideo(event)">
-          <div class="form-group"><label>Vidéo *</label><input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm" required><small id="videoLimit"></small></div>
+          <button type="button" class="btn btn-danger" onclick="openCamera()" style="width:100%;margin-bottom:12px;">🎥 Filmer avec la caméra</button>
+          <div id="videoRecorded" class="form-group hidden"><span id="videoRecordedText"></span> <button type="button" class="video-action" onclick="setRecording(null)">✕ Retirer</button></div>
+          <div class="form-group"><label>Ou choisir une vidéo du téléphone</label><input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm" required><small id="videoLimit"></small></div>
           <div class="form-group"><label>Titre</label><input type="text" id="videoTitle" maxlength="120"></div>
           <div class="form-group"><label>Qui peut la voir ?</label><select id="videoVisibility"><option value="public">Tous les membres</option><option value="private">Moi seulement</option></select></div>
           <button type="submit" class="btn btn-primary" id="videoUploadButton">Publier</button>
@@ -900,6 +921,25 @@
       <div class="form-group"><label>Sexe</label><select id="profSex"><option value="">Choisir</option><option value="M">Homme</option><option value="F">Femme</option></select></div>
       <button type="submit" class="btn btn-primary">💾 Enregistrer</button>
     </form>
+  </div>
+</div>
+
+<!-- CAMÉRA -->
+<div id="cameraBox" role="dialog" aria-label="Filmer une vidéo" data-state="ready">
+  <video id="cameraView" playsinline autoplay muted></video>
+  <div class="camera-top">
+    <button onclick="closeCamera()" aria-label="Fermer la caméra">✕</button>
+    <strong id="cameraTime">0:00</strong>
+    <button class="only-ready" onclick="switchCamera()" aria-label="Changer de caméra">🔄</button>
+  </div>
+  <div class="camera-bottom">
+    <p id="cameraInfo" role="status"></p>
+    <button id="cameraRecord" class="only-live" onclick="toggleRecording()" aria-label="Démarrer ou arrêter l'enregistrement"><i></i></button>
+    <div class="only-done">
+      <button class="btn btn-secondary" onclick="startPreview()">↩️ Reprendre</button>
+      <button class="btn btn-secondary" onclick="saveRecording()">⬇️ Garder</button>
+      <button class="btn btn-primary" onclick="useRecording()">✅ Utiliser</button>
+    </div>
   </div>
 </div>
 
@@ -1206,6 +1246,7 @@ function showSection(sectionId, linkElement) {
   toggleMenu(false);
   document.getElementById('appTitle').textContent = SECTION_TITLES[sectionId] || 'Le Ba Bembe';
   document.body.classList.toggle('on-home', sectionId === 'home');
+  document.body.classList.toggle('on-videos', sectionId === 'videos');
   document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === sectionId));
   document.querySelectorAll('.nav-menu a').forEach(a => a.classList.remove('active'));
   const link = linkElement || document.querySelector(`.nav-menu a[onclick*="'${sectionId}'"]`);
@@ -1308,6 +1349,7 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 </script>
 <script src="/genealogy.js"></script>
 <script src="/videos.js"></script>
+<script src="/camera.js"></script>
 <script src="/news.js"></script>
 <script src="/feed.js"></script>
 <script src="/calls.js"></script>
