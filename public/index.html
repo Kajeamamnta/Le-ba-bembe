@@ -544,7 +544,33 @@
   .only-done { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   #cameraBox[data-state="done"] .only-live, #cameraBox:not([data-state="done"]) .only-done { display: none; }
   #cameraBox:not([data-state="ready"]) .only-ready { visibility: hidden; }
+
+  /* Choix de la langue et du thème */
+  .setting-label { margin: 8px 24px 4px; font-size: 0.8rem; font-weight: 700; opacity: 0.8; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px 8px; }
+  .choices button { flex: 1; border: 2px solid rgba(100,130,190,0.35); background: transparent; color: var(--dark); border-radius: 999px; padding: 8px 6px; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+  .choices button.active { background: var(--grad); border-color: transparent; color: #fff; }
+  .auth-langs { margin: 0 0 14px; }
+
+  /* ---------- Thème sombre ---------- */
+  :root[data-theme="dark"] {
+    --light: #151d33; --dark: #e8edfa;
+    --raised: 0 10px 24px rgba(0,0,0,0.5); --raised-sm: 0 4px 12px rgba(0,0,0,0.45);
+    --inset: inset 2px 2px 6px rgba(0,0,0,0.55), inset -1px -1px 3px rgba(255,255,255,0.06);
+    color-scheme: dark;
+  }
+  [data-theme="dark"] body { background: #0d1424; }
+  [data-theme="dark"] :is(.card, .news-feed, .tree-container, .bottom-nav, .admin-content) { background: var(--light); }
+  [data-theme="dark"] :is(.auth-tab, .form-group label, .nav-menu a, .bottom-nav button, .admin-tab:not(.active), .auth-logo p, .card-content p, .card-meta, .greeting-card small, .news-item p, .section p) { color: #aab6d3; }
+  [data-theme="dark"] :is(.auth-tab.active, .nav-menu a.active) { color: #fff; }
+  [data-theme="dark"] :is(.bottom-nav button.active, .app-logo, .home-card h3, .greeting h2, .btn-secondary, .video-action.on, h2[style], h3[style]) { color: #7cc4ff !important; }
+  [data-theme="dark"] .app-logo { background: #151d33; }
+  [data-theme="dark"] :is(header.app-bar, .drawer-head) { background: linear-gradient(135deg, #1d3b8b, #122257); }
+  [data-theme="dark"] .bottom-nav .center span { border-color: var(--light); }
+  [data-theme="dark"] :is(.news-item, .data-table td, .data-table th) { border-color: rgba(255,255,255,0.1); }
+  [data-theme="dark"] footer { background: #080d1a; color: #e8edfa; }
 </style>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
 </head>
 <body class="on-home">
 
@@ -556,6 +582,7 @@
       <h1>Le Ba Bembe</h1>
       <p>Communauté Officielle - Unis par nos racines</p>
     </div>
+    <div class="choices auth-langs" data-no-i18n><button type="button" data-lang="fr" onclick="setLanguage('fr')">Français</button><button type="button" data-lang="sw" onclick="setLanguage('sw')">Kiswahili</button><button type="button" data-lang="en" onclick="setLanguage('en')">English</button></div>
     <div class="auth-tabs">
       <div class="auth-tab active" onclick="switchAuthTab('login', this)">Connexion</div>
       <div class="auth-tab" onclick="switchAuthTab('register', this)">Inscription</div>
@@ -642,6 +669,12 @@
     </details>
     <details><summary>👤 Mon compte</summary>
       <a onclick="toggleMenu(false); openProfile()">👤 Mon profil</a>
+    </details>
+    <details><summary>⚙️ Paramètres</summary>
+      <p class="setting-label">Thème</p>
+      <div class="choices"><button type="button" data-theme-choice="light" onclick="setTheme('light')">☀️ Clair</button><button type="button" data-theme-choice="dark" onclick="setTheme('dark')">🌙 Sombre</button></div>
+      <p class="setting-label">Langue</p>
+      <div class="choices" data-no-i18n><button type="button" data-lang="fr" onclick="setLanguage('fr')">Français</button><button type="button" data-lang="sw" onclick="setLanguage('sw')">Kiswahili</button><button type="button" data-lang="en" onclick="setLanguage('en')">English</button></div>
     </details>
     <details><summary>📞 Contact</summary>
       <a href="tel:+243000000000">📞 +243 000 000 000</a>
@@ -1353,5 +1386,6 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 <script src="/news.js"></script>
 <script src="/feed.js"></script>
 <script src="/calls.js"></script>
+<script src="/i18n.js"></script>
 </body>
 </html>
