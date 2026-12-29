@@ -440,6 +440,11 @@
   .person.female { background: linear-gradient(135deg, #a78bfa, #6366f1); }
   .person.ancestor { background: linear-gradient(135deg, #f59e0b, #b45309); }
   .person.selected { border-color: var(--dark); }
+  .spouse { margin: 6px 0 0 14px; }
+  .spouse > .person { display: inline-block; vertical-align: middle; }
+  .person.unlinked { border: 2px dashed #b45309; }
+  .group { font-size: 0.85em; font-weight: 600; margin: 8px 0 0 10px; }
+  .person-editor h4 { margin-bottom: 10px; }
   .person-editor { margin-top: 8px; padding: 14px; border-radius: 16px; background: var(--light); box-shadow: var(--raised-sm); }
   .person-editor label { display: block; font-size: 0.85em; font-weight: 600; margin-bottom: 8px; }
   .person-editor input, .person-editor select { display: block; width: 100%; padding: 10px; border: none; border-radius: 12px; background: var(--light); box-shadow: var(--inset); font-size: 16px; }
@@ -483,12 +488,22 @@
     </form>
 
     <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
-      <div class="form-group"><label>👤 Nom complet *</label><input type="text" id="regName" required></div>
+      <div class="form-group"><label>👤 Nom *</label><input type="text" id="regName" maxlength="100" required></div>
+      <div class="form-group"><label>Postnom</label><input type="text" id="regMiddleName" maxlength="100"></div>
+      <div class="form-group"><label>Prénom *</label><input type="text" id="regFirstName" maxlength="100" required></div>
+      <div class="form-group"><label>🎂 Date de naissance *</label><input type="date" id="regBirthDate" required></div>
+      <div class="form-group"><label>Lieu de naissance *</label><input type="text" id="regBirthPlace" maxlength="100" required></div>
       <div class="form-group"><label>📧 Email *</label><input type="email" id="regEmail" required></div>
       <div class="form-group"><label>📱 Téléphone *</label><input type="tel" id="regPhone" required></div>
       <div class="form-group"><label>📍 Lieu de résidence *</label><input type="text" id="regLocation" required></div>
       <div class="form-group"><label>🌳 Village d'origine *</label><input type="text" id="regVillage" required></div>
       <div class="form-group"><label>👨‍👩‍👧 Nom du clan</label><input type="text" id="regClan"></div>
+      <h4 style="margin:6px 0 12px;">🌳 Ma famille (pour l'arbre généalogique)</h4>
+      <p style="font-size:0.85em;margin-bottom:12px;">Écrivez les noms complets, toujours de la même façon. Si vous ne savez pas, écrivez « Inconnu ».</p>
+      <div class="form-group"><label>Ancêtre de la famille *</label><input type="text" id="regAncestor" maxlength="100" required></div>
+      <div class="form-group"><label>Nom complet du père *</label><input type="text" id="regFather" maxlength="100" required></div>
+      <div class="form-group"><label>Nom complet de la mère *</label><input type="text" id="regMother" maxlength="100" required></div>
+      <div class="form-group"><label>Sexe *</label><select id="regSex" required><option value="">Choisir</option><option value="M">Homme</option><option value="F">Femme</option></select></div>
       <div class="form-group"><label>🔒 Mot de passe *</label><div class="pw-wrap"><input type="password" id="regPassword" required minlength="6" autocapitalize="none" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePassword('regPassword', this)" aria-label="Afficher le mot de passe">👁️</button></div></div>
       <div class="form-group"><label><input type="checkbox" required> J'accepte les conditions</label></div>
       <button type="submit" class="btn btn-primary">S'inscrire</button>
@@ -768,7 +783,7 @@
       <h2 style="color:var(--primary);" id="treeTitle"></h2>
       <button class="btn btn-secondary" onclick="closeTree()" aria-label="Fermer">✕</button>
     </div>
-    <p id="treeHint" style="font-size:0.9em;margin-bottom:12px;">👆 Touchez une case pour la modifier ou ajouter un enfant.</p>
+    <p id="treeHint" style="font-size:0.9em;margin-bottom:12px;">👆 Touchez une case pour la modifier, ajouter un enfant, un mari ou une femme.</p>
     <div id="treeView"></div>
     <p id="treeHistory" style="white-space:pre-wrap;margin-top:16px;overflow-wrap:anywhere;"></p>
   </div>
@@ -792,6 +807,13 @@
       <div class="form-group"><label>Lieu de naissance</label><input type="text" id="profBirthPlace" maxlength="100"></div>
       <div class="form-group"><label>Village d'origine</label><input type="text" id="profVillage" maxlength="100"></div>
       <div class="form-group"><label>Nom du clan</label><input type="text" id="profClan" maxlength="100"></div>
+      <h4 style="margin:6px 0 4px;">🌳 Ma famille</h4>
+      <p style="font-size:0.85em;margin-bottom:12px;">Une fois enregistrées, ces informations ne sont modifiables que par l'administrateur.</p>
+      <div class="form-group"><label>Date de naissance</label><input type="date" id="profBirthDate"></div>
+      <div class="form-group"><label>Ancêtre de la famille</label><input type="text" id="profAncestor" maxlength="100"></div>
+      <div class="form-group"><label>Nom complet du père</label><input type="text" id="profFather" maxlength="100"></div>
+      <div class="form-group"><label>Nom complet de la mère</label><input type="text" id="profMother" maxlength="100"></div>
+      <div class="form-group"><label>Sexe</label><select id="profSex"><option value="">Choisir</option><option value="M">Homme</option><option value="F">Femme</option></select></div>
       <button type="submit" class="btn btn-primary">💾 Enregistrer</button>
     </form>
   </div>
@@ -873,10 +895,13 @@
         <h4 id="familyFormTitle">Nouvelle famille</h4>
         <input type="hidden" id="familyId">
         <div class="form-group"><label>Nom de la famille *</label><input type="text" id="familyName" maxlength="100" placeholder="Ex : Mulonda"></div>
-        <div class="form-group"><label>Ancêtres du clan</label><input type="text" id="familyAncestors" maxlength="300" placeholder="Noms des ancêtres"></div>
-        <div class="form-group"><label>Nom du père</label><input type="text" id="familyFather" maxlength="100"></div>
-        <div class="form-group"><label>Nom de la mère</label><input type="text" id="familyMother" maxlength="100"></div>
-        <div class="form-group"><label>Nombre de générations</label><input type="number" id="familyGenerations" min="0" inputmode="numeric" placeholder="1"></div>
+        <div id="familyAncestorFields">
+          <div class="form-group"><label>Ancêtre : nom</label><input type="text" id="familyAncestorLast" maxlength="100"></div>
+          <div class="form-group"><label>Ancêtre : prénom</label><input type="text" id="familyAncestorFirst" maxlength="100"></div>
+          <div class="form-group"><label>Ancêtre : sexe</label><select id="familyAncestorSex"><option value="M">Masculin</option><option value="F">Féminin</option></select></div>
+        </div>
+        <div class="form-group"><label>Province d'origine</label><input type="text" id="familyProvince" maxlength="100"></div>
+        <div class="form-group"><label>Lieu de provenance</label><input type="text" id="familyProvenance" maxlength="100"></div>
         <div class="form-group"><label>Historique</label><textarea id="familyNotes" rows="6" maxlength="5000" placeholder="Histoire de la famille, village d'origine..."></textarea></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-primary" style="width:auto;" onclick="saveFamily()">💾 Enregistrer</button>
@@ -968,11 +993,12 @@ function handleLogin(e) {
 function handleRegister(e) {
   e.preventDefault();
   const val = id => document.getElementById(id).value.trim();
-  const [firstName, ...rest] = val('regName').split(/\s+/);
   authenticate('/api/auth/register', {
-    firstName, lastName: rest.join(' '),
+    firstName: val('regFirstName'), middleName: val('regMiddleName'), lastName: val('regName'),
+    birthDate: val('regBirthDate'), birthPlace: val('regBirthPlace'),
     email: val('regEmail'), phone: val('regPhone'), location: val('regLocation'),
     village: val('regVillage'), clan: val('regClan'),
+    ancestor: val('regAncestor'), father: val('regFather'), mother: val('regMother'), sex: val('regSex'),
     password: document.getElementById('regPassword').value
   });
 }
@@ -989,10 +1015,12 @@ function enterSite() {
 }
 
 // ---------- Mon profil ----------
-const PROFILE_FIELDS = { profLastName: 'lastName', profMiddleName: 'middleName', profFirstName: 'firstName', profPhone: 'phone', profEmail: 'email', profLocation: 'location', profBirthPlace: 'birthPlace', profVillage: 'village', profClan: 'clan' };
+const PROFILE_FIELDS = { profLastName: 'lastName', profMiddleName: 'middleName', profFirstName: 'firstName', profPhone: 'phone', profEmail: 'email', profLocation: 'location', profBirthPlace: 'birthPlace', profVillage: 'village', profClan: 'clan', profBirthDate: 'birthDate', profAncestor: 'ancestor', profFather: 'father', profMother: 'mother', profSex: 'sex' };
+const FAMILY_PROFILE = ['profAncestor', 'profFather', 'profMother', 'profSex'];
 
 function openProfile() {
   for (const [id, key] of Object.entries(PROFILE_FIELDS)) document.getElementById(id).value = currentUser[key] || '';
+  FAMILY_PROFILE.forEach(id => { document.getElementById(id).disabled = currentUser.role !== 'admin' && Boolean(currentUser[PROFILE_FIELDS[id]]); });
   document.getElementById('profPassword').value = '';
   toggleProfilePassword();
   document.getElementById('profilePanel').classList.add('active');

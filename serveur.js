@@ -15,6 +15,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const cloud = require('./cloud');
 const videoRoutes = require('./videos');
+const genealogyRoutes = require('./genealogy');
 const callFeatures = require('./calls');
 
 const app = express();
@@ -42,7 +43,7 @@ const fullName = u => [u.firstName, u.middleName, u.lastName].filter(Boolean).jo
 // Les coordonnées ne sont visibles que par le membre lui-même et l'administrateur
 const visibleUser = (u, viewer) => (viewer.role === 'admin' || viewer.id === u.id
   ? publicUser(u)
-  : { ...publicUser(u), email: undefined, phone: undefined, birthPlace: undefined });
+  : { ...publicUser(u), email: undefined, phone: undefined, birthPlace: undefined, birthDate: undefined });
 const pick = (obj, keys) => Object.fromEntries(keys.filter(k => typeof obj?.[k] === 'string').map(k => [k, obj[k]]));
 
 // ============================================================
@@ -173,7 +174,7 @@ app.get('/api/health', (req, res) => {
 // INSCRIPTION
 app.post('/api/auth/register', (req, res) => {
   if (!db.settings.registrationsOpen) return res.status(403).json({ success: false, message: 'Inscriptions fermées' });
-  const f = pick(req.body, ['firstName', 'lastName', 'email', 'password', 'phone', 'village', 'clan', 'location']);
+  const f = pick(req.body, ['firstName', 'lastName', 'email', 'password', 'phone', 'village', 'clan', 'location', 'middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother', 'sex']);
   const email = (f.email || '').trim().toLowerCase();
   if (!f.firstName || !email || !f.password || f.password.length < 6) return res.status(400).json({ success: false, message: 'Champs requis manquants (mot de passe : 6 caractères minimum)' });
   if (db.users.find(u => u.email === email)) return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
@@ -183,10 +184,13 @@ app.post('/api/auth/register', (req, res) => {
     firstName: f.firstName, lastName: f.lastName || '', email,
     password: bcrypt.hashSync(f.password, 10),
     phone: f.phone || '', village: f.village || '', clan: f.clan || '',
-    location: f.location || '', role: 'member', isActive: true,
+    location: f.location || '', role: 'member',
+    ...Object.fromEntries(['middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother'].map(k => [k, (f[k] || '').trim().slice(0, 100)])),
+    sex: f.sex === 'F' ? 'F' : 'M', isActive: true,
     createdAt: new Date()
   };
   db.users.push(newUser);
+  syncUser(newUser);
   saveDB();
 
   const token = jwt.sign({ id: newUser.id }, JWT_SECRET, { expiresIn: '7d' });
@@ -229,7 +233,7 @@ app.put('/api/users/:id', authenticate, (req, res) => {
   if (req.user.id !== user.id && req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Non autorisé' });
   
   // Un membre ne peut pas se donner le rôle admin
-  const changes = pick(req.body, ['firstName', 'middleName', 'lastName', 'phone', 'village', 'clan', 'location', 'birthPlace']);
+  const changes = pick(req.body, ['firstName', 'middleName', 'lastName', 'phone', 'village', 'clan', 'location', 'birthPlace', 'birthDate']);
   for (const k of Object.keys(changes)) changes[k] = changes[k].trim().slice(0, 100);
   if (changes.firstName === '') return res.status(400).json({ success: false, message: 'Le prénom est obligatoire' });
 
@@ -246,7 +250,16 @@ app.put('/api/users/:id', authenticate, (req, res) => {
       changes.email = email;
     }
   }
+  // Filiation : un membre remplit un champ vide, seul l'administrateur le modifie ensuite
+  const family = pick(req.body, ['ancestor', 'father', 'mother', 'sex']);
+  for (const [k, v] of Object.entries(family)) {
+    const value = v.trim().slice(0, 100);
+    if (k === 'sex' && !['M', 'F'].includes(value)) continue;
+    if ((req.user.role === 'admin' || !user[k]) && value !== (user[k] || '')) changes[k] = value;
+  }
+  const changed = Object.keys(changes).filter(k => changes[k] !== (user[k] || ''));
   Object.assign(user, changes);
+  syncUser(user, changed);
   if (req.user.role === 'admin') {
     if (['admin', 'member'].includes(req.body.role)) user.role = req.body.role;
     if (typeof req.body.isActive === 'boolean') user.isActive = req.body.isActive;
@@ -291,69 +304,8 @@ app.delete('/api/posts/:id', authenticate, requireAdmin, (req, res) => {
   res.json({ success: true, message: 'Post supprimé' });
 });
 
-// GÉNÉALOGIE
-app.get('/api/genealogy', authenticate, (req, res) => {
-  res.json({ success: true, families: db.genealogy });
-});
-
-// Nettoie les champs d'une famille (texte limité, nombres entiers positifs)
-const cleanText = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-
-// Descendants : 12 niveaux et 500 personnes au maximum
-function cleanPeople(list, depth = 0, count = { n: 0 }) {
-  if (!Array.isArray(list)) return [];
-  return list.map(p => {
-    if (depth >= 12 || ++count.n > 500) throw new Error('Arbre trop grand');
-    return {
-      id: /^[a-z0-9]{2,30}$/i.test(p?.id) ? p.id : 'p' + crypto.randomBytes(6).toString('hex'),
-      name: cleanText(p?.name, 100) || 'Sans nom', partner: cleanText(p?.partner, 100), dates: cleanText(p?.dates, 100),
-      sex: p?.sex === 'F' ? 'F' : 'M', children: cleanPeople(p?.children, depth + 1, count)
-    };
-  });
-}
-
-const cleanFamily = body => {
-  const out = {};
-  for (const [k, max] of Object.entries({ name: 100, ancestors: 300, father: 100, mother: 100, notes: 5000 })) {
-    if (typeof body?.[k] === 'string') out[k] = cleanText(body[k], max);
-  }
-  if (body?.generations !== undefined && body.generations !== '') {
-    const n = Math.floor(Number(body.generations));
-    if (Number.isFinite(n) && n >= 0) out.generations = Math.min(n, 1000);
-  }
-  return out;
-};
-
-app.post('/api/genealogy', authenticate, (req, res) => {
-  const data = cleanFamily(req.body);
-  if (!data.name) return res.status(400).json({ success: false, message: 'Le nom de la famille est obligatoire' });
-  const family = { generations: 1, notes: '', ancestors: '', father: '', mother: '', children: [], ...data, id: crypto.randomUUID(), createdBy: req.user.id, createdAt: new Date() };
-  db.genealogy.push(family);
-  saveDB();
-  res.json({ success: true, family });
-});
-
-// Modifiable par l'administrateur ou par le créateur de la famille
-app.put('/api/genealogy/:id', authenticate, (req, res) => {
-  const family = db.genealogy.find(f => f.id === req.params.id);
-  if (!family) return res.status(404).json({ success: false, message: 'Famille non trouvée' });
-  if (req.user.role !== 'admin' && family.createdBy !== req.user.id) return res.status(403).json({ success: false, message: 'Non autorisé' });
-  const data = cleanFamily(req.body);
-  if (Array.isArray(req.body?.children)) {
-    try { data.children = cleanPeople(req.body.children); }
-    catch (e) { return res.status(400).json({ success: false, message: e.message }); }
-  }
-  if ('name' in data && !data.name) return res.status(400).json({ success: false, message: 'Le nom de la famille est obligatoire' });
-  Object.assign(family, data, { updatedAt: new Date() });
-  saveDB();
-  res.json({ success: true, family });
-});
-
-app.delete('/api/genealogy/:id', authenticate, requireAdmin, (req, res) => {
-  db.genealogy = db.genealogy.filter(f => f.id !== req.params.id);
-  saveDB();
-  res.json({ success: true, message: 'Famille supprimée' });
-});
+// GÉNÉALOGIE (recalculée à partir des inscriptions)
+const { syncUser } = genealogyRoutes(app, { db, saveDB, authenticate, requireAdmin });
 
 // MÉDIAS (Upload)
 const ALLOWED = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'application/pdf': '.pdf' };
