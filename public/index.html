@@ -394,6 +394,40 @@
   #feedCommentForm input { flex: 1; min-width: 0; border: none; background: #f1f1f2; border-radius: 999px; padding: 12px 16px; font-size: 16px; }
   #feedCommentForm button { border: none; background: #fe2c55; color: #fff; border-radius: 50%; width: 44px; height: 44px; cursor: pointer; }
 
+  /* Le chat passe au-dessus de l'en-tête sur les petits écrans */
+  .chat-widget { z-index: 1001; }
+
+  /* Messages vocaux */
+  .chat-input input { min-width: 0; }
+  .chat-input .btn { flex-shrink: 0; padding-left: 16px; padding-right: 16px; }
+  .message audio { display: block; width: 210px; max-width: 100%; height: 40px; }
+  .voice-state { flex: 1; align-self: center; text-align: center; }
+
+  /* Appels */
+  #callPicker { display: none; position: fixed; inset: 0; z-index: 10001; background: rgba(20,32,70,0.7); align-items: center; justify-content: center; padding: 20px; }
+  #callPicker.open { display: flex; }
+  .call-sheet { background: var(--light); border-radius: 26px; padding: 20px; width: 100%; max-width: 420px; max-height: 75vh; overflow-y: auto; }
+  .call-member { display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: var(--light); box-shadow: var(--raised-sm); border-radius: 18px; padding: 12px; margin-bottom: 12px; font-size: 1em; color: var(--dark); cursor: pointer; text-align: left; }
+  .call-member i { margin-left: auto; width: 11px; height: 11px; border-radius: 50%; background: #22c55e; }
+  #callScreen { display: none; position: fixed; inset: 0; z-index: 10002; background: linear-gradient(160deg, #17224a, #0b1020); color: #fff; }
+  #callScreen.open { display: block; }
+  #remoteVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+  #localVideo { position: absolute; top: 16px; right: 16px; width: 110px; height: 160px; object-fit: cover; border-radius: 16px; transform: scaleX(-1); display: none; z-index: 2; }
+  #callScreen.video #remoteVideo { opacity: 1; }
+  #callScreen.video #localVideo { display: block; }
+  .call-who { position: relative; text-align: center; padding: 18vh 20px 0; text-shadow: 0 1px 6px #000; }
+  #callScreen.video .call-who { padding-top: 24px; padding-right: 140px; text-align: left; }
+  #callAvatar { width: 110px; height: 110px; margin: 0 auto 18px; border-radius: 50%; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 2.8rem; }
+  #callScreen.video #callAvatar { display: none; }
+  .call-controls { position: absolute; left: 0; right: 0; bottom: 48px; display: flex; justify-content: center; gap: 24px; }
+  .call-controls button { min-width: 66px; height: 66px; padding: 0 22px; border: none; border-radius: 999px; background: rgba(255,255,255,0.2); color: #fff; font-size: 1.3rem; cursor: pointer; }
+  .call-controls .red { background: #e11d48; }
+  .call-controls .green { background: #16a34a; }
+  .call-controls button.off { background: #fff; filter: grayscale(1); opacity: 0.55; }
+  #callScreen:not(.video) #callCam { display: none; }
+  #callScreen .ringing, #callScreen.incoming .in-call { display: none; }
+  #callScreen.incoming .ringing { display: flex; }
+
   /* Pied de page */
   footer { background: #17224a; }
   .footer-col h4 { color: #7dd3fc; }
@@ -683,9 +717,15 @@
     </div>
   </div>
   <div class="chat-messages" id="chatMessages"></div>
-  <div class="chat-input">
+  <div class="chat-input" id="chatInputBar">
     <input type="text" id="chatInput" placeholder="Votre message..." onkeypress="if(event.key==='Enter')sendMessage()">
+    <button class="btn btn-secondary" style="width:auto;padding:12px 16px;" onclick="startVoice()" aria-label="Enregistrer un message vocal">🎤</button>
     <button class="btn btn-primary" style="width:auto;" onclick="sendMessage()">➤</button>
+  </div>
+  <div class="chat-input hidden" id="voiceBar">
+    <button class="btn btn-secondary" style="padding:12px 16px;" onclick="stopVoice(false)" aria-label="Annuler">🗑️</button>
+    <div class="voice-state">🔴 Enregistrement <span id="voiceTime">0:00</span></div>
+    <button class="btn btn-primary" style="width:auto;" onclick="stopVoice(true)" aria-label="Envoyer le message vocal">➤</button>
   </div>
 </div>
 
@@ -700,6 +740,31 @@
   <div class="chat-input">
     <input type="text" id="aiInput" placeholder="Posez votre question..." onkeypress="if(event.key==='Enter')sendAIMessage()">
     <button class="btn btn-accent" style="width:auto;" onclick="sendAIMessage()">➤</button>
+  </div>
+</div>
+
+<!-- APPELS -->
+<div id="callPicker">
+  <div class="call-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 id="callPickerTitle"></h3>
+      <button class="btn btn-secondary" style="padding:8px 14px;" onclick="closeCallPicker()" aria-label="Fermer">✕</button>
+    </div>
+    <div id="callPickerList"></div>
+  </div>
+</div>
+<div id="callScreen" role="dialog" aria-label="Appel">
+  <video id="remoteVideo" autoplay playsinline></video>
+  <video id="localVideo" autoplay playsinline muted></video>
+  <div class="call-who"><div id="callAvatar"></div><h2 id="callName"></h2><p id="callStatus" role="status"></p></div>
+  <div class="call-controls in-call">
+    <button id="callMic" onclick="toggleTrack('audio', this)" aria-label="Couper le micro">🎤</button>
+    <button id="callCam" onclick="toggleTrack('video', this)" aria-label="Couper la caméra">📷</button>
+    <button class="red" onclick="hangUp()" aria-label="Raccrocher">✕</button>
+  </div>
+  <div class="call-controls ringing">
+    <button class="red" onclick="hangUp()">Refuser</button>
+    <button class="green" onclick="acceptCall()">Répondre</button>
   </div>
 </div>
 
@@ -951,12 +1016,15 @@ function toggleAI() { document.getElementById('aiWidget').classList.toggle('acti
 function addMessage(m) {
   const msgs = document.getElementById('chatMessages');
   const mine = m.userId === currentUser.id;
-  msgs.innerHTML += `<div class="message ${mine ? 'sent' : 'received'}">${mine ? '' : `<strong>${esc(m.author)}</strong><br>`}${esc(m.text)}</div>`;
+  // insertAdjacentHTML : n'interrompt pas un message vocal en cours d'écoute
+  const content = m.audio ? `<audio controls preload="none" src="${esc(m.audio)}"></audio><small>🎤 ${Math.floor((m.duration || 0) / 60)}:${String((m.duration || 0) % 60).padStart(2, '0')}</small>` : esc(m.text);
+  msgs.insertAdjacentHTML('beforeend', `<div class="message ${mine ? 'sent' : 'received'}">${mine ? '' : `<strong>${esc(m.author)}</strong><br>`}${content}</div>`);
   msgs.scrollTop = msgs.scrollHeight;
 }
 
 function connectChat() {
   socket = io({ auth: { token } });
+  bindCalls(socket);
   socket.on('history', list => { document.getElementById('chatMessages').innerHTML = ''; list.forEach(addMessage); });
   socket.on('new-message', addMessage);
   socket.on('users-online', ids => { document.getElementById('onlineCount').textContent = ids.length; });
@@ -990,7 +1058,6 @@ function sendAIMessage() {
   }, 800);
 }
 
-function startCall(type) { alert(`📞 Appel ${type === 'video' ? 'vidéo' : 'audio'} initié !\n(Nécessite un serveur WebRTC en production)`); }
 function openAdmin() {
   if (currentUser.role !== 'admin') { alert('❌ Accès réservé aux administrateurs'); return; }
   document.getElementById('adminPanel').classList.add('active');
@@ -1086,5 +1153,6 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 </script>
 <script src="/videos.js"></script>
 <script src="/feed.js"></script>
+<script src="/calls.js"></script>
 </body>
 </html>

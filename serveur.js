@@ -15,10 +15,11 @@ const fs = require('fs');
 const crypto = require('crypto');
 const cloud = require('./cloud');
 const videoRoutes = require('./videos');
+const callFeatures = require('./calls');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, { maxHttpBufferSize: 3e6 }); // messages vocaux
 
 // ============================================================
 // CONFIGURATION
@@ -415,21 +416,16 @@ io.on('connection', (socket) => {
     socket.broadcast.emit('user-typing', data);
   });
   
-  socket.on('call-start', (data) => {
-    io.emit('incoming-call', data);
-  });
-  
-  socket.on('call-end', (data) => {
-    io.emit('call-ended', data);
-  });
-  
   socket.on('disconnect', () => {
     for (let [userId, sockId] of onlineUsers) {
-      if (sockId === socket.id) { onlineUsers.delete(userId); break; }
+      // Le membre reste en ligne s'il a encore un autre appareil connecté
+      if (userId === socket.user.id && !io.sockets.adapter.rooms.get(`user:${userId}`)?.size) { onlineUsers.delete(userId); break; }
     }
     io.emit('users-online', Array.from(onlineUsers.keys()));
   });
 });
+
+callFeatures(app, io, { db, saveDB, authenticate, isCloudReady: () => cloudReady, uploadDir: UPLOAD_DIR });
 
 // ============================================================
 // ROUTE PRINCIPALE (sert le frontend)
