@@ -25,12 +25,37 @@ const newsItem = i => `
 function renderNews() {
   const list = newsState.items.filter(i => i.region === newsState.region && (!newsState.topic || i.topic === newsState.topic));
   $n('newsList').innerHTML = list.length ? list.slice(0, 30).map(newsItem).join('') : '<p>Aucun article pour ce choix pour le moment.</p>';
+  renderUne(newsState.items);
   // Accueil : l'est d'abord, puis le reste
   const home = [...newsState.items.filter(i => i.region === 'est').slice(0, 2), ...newsState.items.filter(i => i.region === 'national').slice(0, 2), ...newsState.items.filter(i => i.region === 'monde').slice(0, 1)];
   $n('homeNews').innerHTML = home.length ? home.map(newsItem).join('') : '<p>Les actualités seront bientôt disponibles.</p>';
   document.querySelectorAll('[data-region]').forEach(b => b.classList.toggle('active', b.dataset.region === newsState.region));
   document.querySelectorAll('[data-topic]').forEach(b => b.classList.toggle('active', b.dataset.topic === newsState.topic));
 }
+
+// ---------- À la une (carrousel de l'accueil) ----------
+function renderUne(items) {
+  // Les articles avec photo d'abord : l'est, le pays, puis le monde
+  const best = region => items.filter(i => i.region === region).sort((a, b) => Boolean(b.image) - Boolean(a.image) || b.date.localeCompare(a.date));
+  const list = [...best('est').slice(0, 2), ...best('national').slice(0, 2), ...best('monde').slice(0, 1)];
+  const html = list.length
+    ? list.map(i => `<a class="une-slide${i.image ? ' has-image' : ''}" href="${esc(i.link)}" target="_blank" rel="noopener">
+        ${i.image ? `<img src="${esc(i.image)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-image'); this.remove()">` : ''}
+        <span class="une-date">${ago(i.date)}</span><strong>${esc(i.title)}</strong><small>${esc(i.source)} • Lire l'article →</small></a>`).join('')
+    : '<div class="une-slide une-wait">Les actualités seront bientôt disponibles.</div>';
+  $n('une').innerHTML = html;
+  $n('une').scrollLeft = 0;
+  $n('uneDots').innerHTML = list.map((_, n) => `<i class="${n ? '' : 'on'}"></i>`).join('');
+}
+const uneIndex = () => Math.round($n('une').scrollLeft / ($n('une').clientWidth + 12));
+let uneTouched = 0;
+$n('une').addEventListener('pointerdown', () => { uneTouched = Date.now(); });
+$n('une').addEventListener('scroll', () => [...$n('uneDots').children].forEach((dot, n) => dot.classList.toggle('on', n === uneIndex())), { passive: true });
+setInterval(() => {
+  const box = $n('une'), count = $n('uneDots').children.length;
+  if (count < 2 || !box.clientWidth || document.hidden || Date.now() - uneTouched < 8000) return;
+  box.scrollTo({ left: ((uneIndex() + 1) % count) * (box.clientWidth + 12), behavior: 'smooth' });
+}, 5000);
 
 function renderTop() {
   const list = newsState.top[newsState.period] || [];

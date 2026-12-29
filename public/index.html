@@ -472,9 +472,62 @@
   footer { background: #17224a; }
   .footer-col h4 { color: #7dd3fc; }
   .footer-col a:hover { color: #7dd3fc; }
+
+  /* ---------- Accueil façon application ---------- */
+  header.app-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--grad); color: #fff; }
+  .app-bar h1 { flex: 1; text-align: center; font-size: 1.15rem; min-width: 0; }
+  .app-menu, .app-logo { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .app-menu { background: none; border: none; color: #fff; font-size: 1.6rem; cursor: pointer; }
+  .app-logo { background: #fff; color: var(--primary); font-weight: 700; }
+  #drawerShade { position: fixed; inset: 0; z-index: 1500; background: rgba(15,25,60,0.55); opacity: 0; visibility: hidden; transition: 0.25s; }
+  #drawerShade.open { opacity: 1; visibility: visible; }
+  #drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 1600; width: min(300px, 85vw); display: block; overflow-y: auto; background: var(--light); padding-bottom: 24px; transform: translateX(-100%); visibility: hidden; transition: 0.25s; }
+  #drawer.open { transform: none; visibility: visible; }
+  .drawer-head { display: flex; align-items: center; gap: 10px; padding: 18px 14px; margin-bottom: 8px; background: var(--grad); color: #fff; }
+  .drawer-head > div:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .drawer-head span { display: block; font-size: 0.85em; }
+  .drawer-head button { background: none; border: none; color: #fff; font-size: 1.2rem; cursor: pointer; }
+  .drawer-head .user-avatar { background: #fff; color: var(--primary); flex-shrink: 0; }
+  #drawer a, #drawer summary { display: block; margin: 2px 10px; padding: 12px 14px; border-radius: 14px; cursor: pointer; text-decoration: none; overflow-wrap: anywhere; }
+  #drawer summary { display: list-item; font-weight: 700; color: var(--dark); }
+  #drawer details a { margin-left: 26px; }
+  .bottom-nav { position: fixed; left: 10px; right: 10px; bottom: 10px; max-width: 520px; margin: 0 auto; z-index: 990; display: flex; justify-content: space-around; align-items: flex-end; padding: 8px; background: var(--white); border-radius: 26px; box-shadow: 0 10px 30px rgba(20,40,120,0.3); }
+  .bottom-nav button { flex: 1; border: none; background: none; cursor: pointer; font: inherit; font-size: 0.72rem; font-weight: 600; color: #4a5a7d; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bottom-nav span { font-size: 1.4rem; }
+  .bottom-nav button.active { color: var(--primary); }
+  .bottom-nav .center span { width: 56px; height: 56px; margin-top: -30px; border-radius: 50%; background: var(--grad); border: 4px solid var(--white); display: flex; align-items: center; justify-content: center; }
+  .home { max-width: 700px; margin: 0 auto; padding: 16px; }
+  .une-title { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px; color: var(--dark); border-left: 4px solid var(--primary); padding-left: 10px; margin: 4px 0 12px; }
+  #une { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .une-slide { flex: 0 0 100%; height: 230px; scroll-snap-align: center; position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(135deg, #2563eb, #1e2a4a); color: #fff; text-decoration: none; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+  .une-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .une-slide.has-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(5,10,30,0.88)); }
+  .une-slide > :not(img) { position: relative; z-index: 1; }
+  .une-date { position: absolute !important; top: 12px; left: 12px; background: var(--primary); border-radius: 999px; padding: 4px 12px; font-size: 0.75rem; }
+  .une-slide strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 1.05rem; line-height: 1.35; }
+  .une-slide small { opacity: 0.9; margin-top: 6px; }
+  .une-wait { align-items: center; justify-content: center; }
+  #uneDots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 16px; }
+  #uneDots i { width: 8px; height: 8px; border-radius: 999px; background: #b9c3d6; transition: 0.3s; }
+  #uneDots i.on { width: 22px; background: var(--primary); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .tiles button { border: none; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--dark); background: var(--light); box-shadow: var(--raised-sm); border-radius: 22px; padding: 14px 4px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+  .tiles i { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 1.6rem; }
+  .home-card { background: var(--light); box-shadow: var(--raised-sm); border-radius: 22px; border-left: 5px solid var(--primary); padding: 18px; margin-bottom: 22px; }
+  .home-card h3 { color: var(--primary); margin-bottom: 8px; font-size: 1.05rem; }
+  .home-card p { margin-bottom: 14px; }
+  /* Les bulles et fenêtres passent au-dessus de la barre du bas */
+  footer { padding-bottom: 110px; }
+  .chat-toggle { bottom: 100px; }
+  .ai-fab { bottom: 170px; }
+  .play-fab { bottom: 237px; }
+  .chat-widget { bottom: 100px; height: min(500px, calc(100vh - 180px)); }
+  /* Sur l'accueil, Messages et Assistant sont dans la grille : seule la bulle ▶ reste */
+  body.on-home .chat-toggle, body.on-home .ai-fab { display: none; }
+  body.on-home .play-fab { bottom: 100px; }
 </style>
 </head>
-<body>
+<body class="on-home">
 
 <!-- AUTH SCREEN -->
 <div id="authScreen">
@@ -544,66 +597,69 @@
 
 <!-- MAIN SITE -->
 <div id="mainSite" class="hidden">
-  <header>
-    <div class="header-top">
-      <span>📞 +243 000 000 000 | ✉️ contact@babembe.com</span>
-      <span id="welcomeUser">👋 Bienvenue</span>
-    </div>
-    <div class="header-main">
-      <div class="logo">
-        <div class="logo-icon">BB</div>
-        <div class="logo-text"><h2>Le Ba Bembe</h2><p>Communauté & Héritage</p></div>
-      </div>
-      <ul class="nav-menu">
-        <li><a class="active" onclick="showSection('home', this)">🏠 Accueil</a></li>
-        <li><a onclick="showSection('history', this)">📜 Histoire</a></li>
-        <li><a onclick="showSection('genealogy', this)">🌳 Généalogie</a></li>
-        <li><a onclick="showSection('news', this)">📰 Actualités</a></li>
-        <li><a onclick="showSection('gallery', this)">🖼️ Galerie</a></li>
-        <li><a onclick="showSection('videos', this)">🎬 Vidéos</a></li>
-        <li><a onclick="showSection('members', this)">👥 Membres</a></li>
-        <li id="adminNav" class="hidden"><a onclick="openAdmin()" style="background:var(--danger);color:white;">⚙️ Admin</a></li>
-      </ul>
-      <div class="user-menu" onclick="openProfile()" style="cursor:pointer;"><div class="user-avatar" id="userAvatar">U</div><span>Mon profil</span></div>
-    </div>
+  <header class="app-bar">
+    <button class="app-menu" onclick="toggleMenu(true)" aria-label="Ouvrir le menu">☰</button>
+    <h1 id="appTitle">Accueil</h1>
+    <span class="app-logo">BB</span>
   </header>
 
-  <section id="section-home">
-    <div class="hero">
-      <h1>🌍 Bienvenue dans la Communauté Ba Bembe</h1>
-      <p>Préserver notre héritage, unir nos familles, transmettre notre histoire aux générations futures</p>
-      <button class="btn btn-secondary" onclick="showSection('history', document.querySelectorAll('.nav-menu a')[1])">Découvrir notre histoire</button>
-      <div class="hero-stats">
-        <div class="stat"><div class="stat-number" id="statMembers">1,247</div><div class="stat-label">Membres inscrits</div></div>
-        <div class="stat"><div class="stat-number">42</div><div class="stat-label">Villages représentés</div></div>
-        <div class="stat"><div class="stat-number">156</div><div class="stat-label">Années d'histoire</div></div>
-        <div class="stat"><div class="stat-number">89</div><div class="stat-label">Familles enregistrées</div></div>
-      </div>
+  <div id="drawerShade" onclick="toggleMenu(false)"></div>
+  <nav id="drawer" class="nav-menu" aria-label="Menu">
+    <div class="drawer-head">
+      <div class="user-avatar" id="userAvatar">U</div>
+      <div><strong>Le Ba Bembe</strong><span id="welcomeUser">👋 Bienvenue</span></div>
+      <button onclick="toggleMenu(false)" aria-label="Fermer le menu">✕</button>
     </div>
+    <a class="active" onclick="showSection('home')">🏠 Accueil</a>
+    <details open><summary>👨‍👩‍👧 Communauté</summary>
+      <a onclick="showSection('history')">📜 Histoire</a>
+      <a onclick="showSection('genealogy')">🌳 Arbre généalogique</a>
+      <a onclick="showSection('members')">👥 Membres</a>
+    </details>
+    <details><summary>🎞️ Actualités et médias</summary>
+      <a onclick="showSection('news')">📰 Actualités</a>
+      <a onclick="showSection('videos')">🎬 Vidéos</a>
+      <a onclick="showSection('gallery')">🖼️ Galerie</a>
+    </details>
+    <details><summary>👤 Mon compte</summary>
+      <a onclick="toggleMenu(false); openProfile()">👤 Mon profil</a>
+    </details>
+    <details><summary>📞 Contact</summary>
+      <a href="tel:+243000000000">📞 +243 000 000 000</a>
+      <a href="mailto:contact@babembe.com">✉️ contact@babembe.com</a>
+    </details>
+    <div id="adminNav" class="hidden"><a onclick="toggleMenu(false); openAdmin()">⚙️ Administration</a></div>
+  </nav>
 
-    <div class="container">
-      <div class="section">
-        <h2 class="section-title">📰 Fil d'actualités</h2>
-        <div class="news-feed" id="homeNews"><p>Chargement...</p></div>
+  <div class="bottom-nav">
+    <button data-nav="home" class="active" onclick="showSection('home')"><span>🏠</span>Accueil</button>
+    <button data-nav="genealogy" class="center" onclick="showSection('genealogy')"><span>🌳</span>Arbre généalogique</button>
+    <button onclick="openProfile()"><span>👤</span>Mon profil</button>
+  </div>
+
+  <section id="section-home">
+    <div class="home">
+      <h2 class="une-title">À la une</h2>
+      <div id="une"><div class="une-slide une-wait">Chargement des actualités...</div></div>
+      <div id="uneDots"></div>
+
+      <div class="tiles">
+        <button onclick="showSection('history')"><i style="background:#5b8def">📜</i>Histoire</button>
+        <button onclick="showSection('members')"><i style="background:#2bb3a3">👥</i>Membres</button>
+        <button onclick="showSection('news')"><i style="background:#f59e0b">📰</i>Actualités</button>
+        <button onclick="showSection('videos')"><i style="background:#ef6a5a">🎬</i>Vidéos</button>
+        <button onclick="toggleChat()"><i style="background:#4cae6e">💬</i>Messages</button>
+        <button onclick="toggleAI()"><i style="background:#8b7cc8">🤖</i>Assistant</button>
       </div>
 
-      <div class="section">
-        <h2 class="section-title">🎯 Explorer la communauté</h2>
-        <div class="grid">
-          <div class="card" onclick="showSection('history', document.querySelectorAll('.nav-menu a')[1])">
-            <div class="card-image">📜</div>
-            <div class="card-content"><h3>Notre Histoire</h3><p>Origines, migrations et grands événements qui ont façonné le peuple Ba Bembe.</p><div class="card-meta"><span>📖 24 articles</span><span>→</span></div></div>
-          </div>
-          <div class="card" onclick="showSection('genealogy', document.querySelectorAll('.nav-menu a')[2])">
-            <div class="card-image" style="background:linear-gradient(135deg, var(--accent), var(--secondary));">🌳</div>
-            <div class="card-content"><h3>Généalogie Familiale</h3><p>Arbres généalogiques, ancêtres et liens familiaux.</p><div class="card-meta"><span>👨‍👩‍👧 89 familles</span><span>→</span></div></div>
-          </div>
-          <div class="card" onclick="showSection('gallery', document.querySelectorAll('.nav-menu a')[4])">
-            <div class="card-image" style="background:linear-gradient(135deg, var(--secondary), var(--primary));">🖼️</div>
-            <div class="card-content"><h3>Galerie Multimedia</h3><p>Photos, vidéos et documents d'archives.</p><div class="card-meta"><span>📸 1,500+ médias</span><span>→</span></div></div>
-          </div>
-        </div>
+      <div class="home-card">
+        <h3>🌍 Bienvenue dans la Communauté Ba Bembe</h3>
+        <p>Préserver notre héritage, unir nos familles, transmettre notre histoire aux générations futures.</p>
+        <button class="btn btn-secondary" onclick="showSection('history')">Découvrir notre histoire</button>
       </div>
+
+      <h2 class="une-title">Fil d'actualités</h2>
+      <div class="news-feed" id="homeNews"><p>Chargement...</p></div>
     </div>
   </section>
 
@@ -1137,9 +1193,20 @@ function loadUsersTable() {
     <td>${u.role === 'admin' ? '<span class="admin-badge">Admin</span>' : 'Membre'}</td><td>-</td></tr>`).join('');
 }
 
+const SECTION_TITLES = { home: 'Accueil', history: 'Histoire', genealogy: 'Arbre généalogique', news: 'Actualités', gallery: 'Galerie', videos: 'Vidéos', members: 'Membres' };
+function toggleMenu(open) {
+  document.getElementById('drawer').classList.toggle('open', open);
+  document.getElementById('drawerShade').classList.toggle('open', open);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMenu(false); });
+
 function showSection(sectionId, linkElement) {
   document.querySelectorAll('section[id^="section-"]').forEach(s => s.classList.add('hidden'));
   document.getElementById(`section-${sectionId}`).classList.remove('hidden');
+  toggleMenu(false);
+  document.getElementById('appTitle').textContent = SECTION_TITLES[sectionId] || 'Le Ba Bembe';
+  document.body.classList.toggle('on-home', sectionId === 'home');
+  document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === sectionId));
   document.querySelectorAll('.nav-menu a').forEach(a => a.classList.remove('active'));
   const link = linkElement || document.querySelector(`.nav-menu a[onclick*="'${sectionId}'"]`);
   if (link) link.classList.add('active');

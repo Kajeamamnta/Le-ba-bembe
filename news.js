@@ -32,6 +32,14 @@ const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (all, e) => {
 const plain = s => decode(decode((s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 const tag = (xml, name) => plain(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i').exec(xml)?.[1]);
 
+// Photo de l'article si le flux en fournit une (https seulement)
+function imageOf(item) {
+  const raw = /<(?:media:content|media:thumbnail|enclosure)\b[^>]*?\burl=["']([^"']+\.(?:jpe?g|png|webp)[^"']*)["']/i.exec(item)?.[1]
+    || /<img\b[^>]*?\bsrc=["']([^"']+)["']/i.exec(decode(item))?.[1];
+  const url = raw ? decode(decode(raw)) : '';
+  return /^https:\/\/\S+$/.test(url) ? url.slice(0, 500) : '';
+}
+
 function parseFeed(xml, source) {
   return [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].slice(0, 40).map(([, item]) => {
     const title = tag(item, 'title'), link = tag(item, 'link'), date = new Date(tag(item, 'pubDate'));
@@ -40,7 +48,7 @@ function parseFeed(xml, source) {
     const text = `${title} ${description} ${tag(item, 'category')}`;
     return {
       id: crypto.createHash('sha1').update(link).digest('hex').slice(0, 16),
-      title: title.slice(0, 200), link, source: source.name,
+      title: title.slice(0, 200), link, source: source.name, image: imageOf(item),
       summary: description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, '') + '…' : description,
       region: EAST.test(text) && (source.rdc || CONGO.test(text)) ? 'est' : source.rdc || CONGO.test(text) ? 'national' : 'monde',
       topic: Object.keys(TOPICS).find(t => TOPICS[t].test(text)) || 'autres',
