@@ -491,9 +491,10 @@
 
     <form id="loginForm" onsubmit="handleLogin(event)">
       <div class="form-group">
-        <label>📧 Email</label>
-        <input type="email" id="loginEmail" required placeholder="votre@email.com">
+        <label>📧 Email ou 📱 numéro de téléphone</label>
+        <input type="text" id="loginEmail" required placeholder="votre@email.com ou 0812345678" autocapitalize="none" autocomplete="username" oninput="toggleLoginCountry()">
       </div>
+      <div class="form-group hidden" id="loginCountryGroup"><label>🌍 Pays du numéro</label><div data-country="login"></div></div>
       <div class="form-group">
         <label>🔒 Mot de passe</label>
         <div class="pw-wrap">
@@ -510,8 +511,9 @@
       <div class="form-group"><label>Prénom *</label><input type="text" id="regFirstName" maxlength="100" required></div>
       <div class="form-group"><label>🎂 Date de naissance *</label><input type="date" id="regBirthDate" required></div>
       <div class="form-group"><label>Lieu de naissance *</label><input type="text" id="regBirthPlace" maxlength="100" required></div>
-      <div class="form-group"><label>📧 Email *</label><input type="email" id="regEmail" required></div>
-      <div class="form-group"><label>📱 Téléphone *</label><input type="tel" id="regPhone" required></div>
+      <div class="form-group"><label>🌍 Pays (indicatif) *</label><div data-country="reg"></div></div>
+      <div class="form-group"><label>📱 Téléphone *</label><input type="tel" id="regPhone" required placeholder="0812345678" autocomplete="tel-national"></div>
+      <div class="form-group"><label>📧 Email (si vous en avez un)</label><input type="email" id="regEmail"></div>
       <div class="form-group"><label>📍 Lieu de résidence *</label><input type="text" id="regLocation" required></div>
       <div class="form-group"><label>🌳 Village d'origine *</label><input type="text" id="regVillage" required></div>
       <div class="form-group"><label>👨‍👩‍👧 Nom du clan</label><input type="text" id="regClan"></div>
@@ -813,9 +815,10 @@
       <div class="form-group"><label>Nom</label><input type="text" id="profLastName" maxlength="100"></div>
       <div class="form-group"><label>Postnom</label><input type="text" id="profMiddleName" maxlength="100"></div>
       <div class="form-group"><label>Prénom *</label><input type="text" id="profFirstName" maxlength="100" required></div>
-      <div class="form-group"><label>Contact</label><input type="tel" id="profPhone" maxlength="100"></div>
-      <div class="form-group"><label>Email (pour la connexion) *</label><input type="email" id="profEmail" required oninput="toggleProfilePassword()"></div>
-      <div class="form-group hidden" id="profPasswordGroup"><label>Mot de passe actuel (pour changer l'email)</label><input type="password" id="profPassword" autocomplete="current-password"></div>
+      <div class="form-group"><label>🌍 Pays (indicatif)</label><div data-country="prof"></div></div>
+      <div class="form-group"><label>Téléphone (pour la connexion)</label><input type="tel" id="profPhone" maxlength="30" oninput="toggleProfilePassword()"></div>
+      <div class="form-group"><label>Email (si vous en avez un)</label><input type="email" id="profEmail" oninput="toggleProfilePassword()"></div>
+      <div class="form-group hidden" id="profPasswordGroup"><label>Mot de passe actuel (pour changer l'email ou le numéro)</label><input type="password" id="profPassword" autocomplete="current-password"></div>
       <div class="form-group"><label>Lieu de résidence</label><input type="text" id="profLocation" maxlength="100"></div>
       <div class="form-group"><label>Lieu de naissance</label><input type="text" id="profBirthPlace" maxlength="100"></div>
       <div class="form-group"><label>Village d'origine</label><input type="text" id="profVillage" maxlength="100"></div>
@@ -898,7 +901,7 @@
       <h3>Gestion des membres</h3>
       <button class="btn btn-accent" style="margin:15px 0;">➕ Ajouter un membre</button>
       <table class="data-table">
-        <thead><tr><th>Nom</th><th>Email</th><th>Village</th><th>Rôle</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Nom</th><th>Email / Téléphone</th><th>Village</th><th>Rôle</th><th>Actions</th></tr></thead>
         <tbody id="usersTable"></tbody>
       </table>
     </div>
@@ -1022,8 +1025,27 @@ function handleLogin(e) {
   e.preventDefault();
   authenticate('/api/auth/login', {
     email: document.getElementById('loginEmail').value,
+    phoneCode: countryCode('login'),
     password: document.getElementById('loginPassword').value
   });
+}
+
+// Choix du pays (indicatif) : liste, ou « Autre » pour écrire le code soi-même
+const COUNTRIES = [['🇨🇩 RD Congo', '+243'], ['🇨🇬 Congo-Brazzaville', '+242'], ['🇧🇮 Burundi', '+257'], ['🇷🇼 Rwanda', '+250'], ['🇺🇬 Ouganda', '+256'], ['🇹🇿 Tanzanie', '+255'], ['🇰🇪 Kenya', '+254'], ['🇿🇲 Zambie', '+260'], ['🇲🇼 Malawi', '+265'], ['🇿🇦 Afrique du Sud', '+27'], ['🇦🇴 Angola', '+244'], ['🇨🇲 Cameroun', '+237'], ['🇬🇦 Gabon', '+241'], ['🇨🇮 Côte d\'Ivoire', '+225'], ['🇸🇳 Sénégal', '+221'], ['🇫🇷 France', '+33'], ['🇧🇪 Belgique', '+32'], ['🇨🇭 Suisse', '+41'], ['🇬🇧 Royaume-Uni', '+44'], ['🇩🇪 Allemagne', '+49'], ['🇳🇱 Pays-Bas', '+31'], ['🇸🇪 Suède', '+46'], ['🇳🇴 Norvège', '+47'], ['🇺🇸 États-Unis / Canada', '+1'], ['🇦🇺 Australie', '+61'], ['🇨🇳 Chine', '+86'], ['🇦🇪 Émirats arabes unis', '+971']];
+document.querySelectorAll('[data-country]').forEach(box => {
+  const id = box.dataset.country;
+  box.innerHTML = `<select id="${id}Country" aria-label="Pays" onchange="document.getElementById('${id}CountryOther').classList.toggle('hidden', this.value !== 'other')">`
+    + COUNTRIES.map(([name, code]) => `<option value="${code}">${name} (${code})</option>`).join('')
+    + `<option value="other">Autre pays : écrire l'indicatif</option></select>`
+    + `<input type="tel" id="${id}CountryOther" class="hidden" maxlength="5" placeholder="Indicatif, ex. +351" aria-label="Indicatif du pays" style="margin-top:8px;">`;
+});
+function countryCode(id) {
+  const value = document.getElementById(id + 'Country').value;
+  return value === 'other' ? document.getElementById(id + 'CountryOther').value.trim() : value;
+}
+function toggleLoginCountry() {
+  const isNumber = /^\s*[+\d]/.test(document.getElementById('loginEmail').value) && !document.getElementById('loginEmail').value.includes('@');
+  document.getElementById('loginCountryGroup').classList.toggle('hidden', !isNumber);
 }
 
 // En vie / Décédé (inscription et profil)
@@ -1042,7 +1064,7 @@ function handleRegister(e) {
   authenticate('/api/auth/register', {
     firstName: val('regFirstName'), middleName: val('regMiddleName'), lastName: val('regName'),
     birthDate: val('regBirthDate'), birthPlace: val('regBirthPlace'),
-    email: val('regEmail'), phone: val('regPhone'), location: val('regLocation'),
+    email: val('regEmail'), phone: val('regPhone'), phoneCode: countryCode('reg'), location: val('regLocation'),
     village: val('regVillage'), clan: val('regClan'),
     ancestor: val('regAncestor'), father: val('regFather'), mother: val('regMother'), sex: val('regSex'),
     ...parentStatus('reg'),
@@ -1085,7 +1107,8 @@ function openProfile() {
 }
 function closeProfile() { document.getElementById('profilePanel').classList.remove('active'); }
 function toggleProfilePassword() {
-  const changed = document.getElementById('profEmail').value.trim().toLowerCase() !== currentUser.email;
+  const changed = document.getElementById('profEmail').value.trim().toLowerCase() !== (currentUser.email || '')
+    || document.getElementById('profPhone').value.trim() !== (currentUser.phone || '');
   document.getElementById('profPasswordGroup').classList.toggle('hidden', !changed);
 }
 
@@ -1095,6 +1118,7 @@ async function saveProfile(event) {
   for (const [id, key] of Object.entries(PROFILE_FIELDS)) body[key] = document.getElementById(id).value.trim();
   Object.assign(body, parentStatus('prof'));
   body.password = document.getElementById('profPassword').value;
+  body.phoneCode = countryCode('prof');
   try {
     currentUser = withName((await apiCall('PUT', `/api/users/${encodeURIComponent(currentUser.id)}`, body)).user);
     users = users.map(u => (u.id === currentUser.id ? currentUser : u));
@@ -1109,7 +1133,7 @@ async function saveProfile(event) {
 
 function loadUsersTable() {
   document.getElementById('usersTable').innerHTML = users.map(u => `
-    <tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.village)}</td>
+    <tr><td>${esc(u.name)}</td><td>${esc(u.email || u.phone || '')}</td><td>${esc(u.village)}</td>
     <td>${u.role === 'admin' ? '<span class="admin-badge">Admin</span>' : 'Membre'}</td><td>-</td></tr>`).join('');
 }
 

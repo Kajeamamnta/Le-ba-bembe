@@ -39,6 +39,7 @@ const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
 if (!process.env.JWT_SECRET && !fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'));
 const JWT_SECRET = process.env.JWT_SECRET || fs.readFileSync(SECRET_FILE, 'utf8').trim();
+const { normalizePhone } = require('./phone');
 const publicUser = u => ({ ...u, password: undefined });
 // En vie / décédé pour le père et la mère ; la date n'est gardée que si décédé
 const parentStatus = body => Object.fromEntries(['father', 'mother'].flatMap(p => {
@@ -179,19 +180,27 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, videoStorage: cloudReady, videoStorageProblem: cloudProblem, news: (db.news?.status || []).map(s => ({ source: s.name, articles: s.count, error: s.error })) });
 });
 
+// Ce numéro sert-il déjà à un autre membre ?
+const phoneTaken = (phone, code, except) => db.users.some(u => u.id !== except && normalizePhone(u.phone, code) === phone);
+
 // INSCRIPTION
 app.post('/api/auth/register', (req, res) => {
   if (!db.settings.registrationsOpen) return res.status(403).json({ success: false, message: 'Inscriptions fermées' });
-  const f = pick(req.body, ['firstName', 'lastName', 'email', 'password', 'phone', 'village', 'clan', 'location', 'middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother', 'sex', 'fatherLife', 'fatherDeathDate', 'motherLife', 'motherDeathDate']);
+  const f = pick(req.body, ['firstName', 'lastName', 'email', 'password', 'phone', 'phoneCode', 'village', 'clan', 'location', 'middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother', 'sex', 'fatherLife', 'fatherDeathDate', 'motherLife', 'motherDeathDate']);
   const email = (f.email || '').trim().toLowerCase();
-  if (!f.firstName || !email || !f.password || f.password.length < 6) return res.status(400).json({ success: false, message: 'Champs requis manquants (mot de passe : 6 caractères minimum)' });
-  if (db.users.find(u => u.email === email)) return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
+  const phone = normalizePhone(f.phone, f.phoneCode);
+  if (!f.firstName || !f.password || f.password.length < 6) return res.status(400).json({ success: false, message: 'Champs requis manquants (mot de passe : 6 caractères minimum)' });
+  if (f.phone?.trim() && !phone) return res.status(400).json({ success: false, message: 'Numéro de téléphone invalide : vérifiez le pays et le numéro' });
+  if (!email && !phone) return res.status(400).json({ success: false, message: 'Indiquez un numéro de téléphone ou un email' });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ success: false, message: 'Email invalide' });
+  if (email && db.users.some(u => u.email === email)) return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
+  if (phone && phoneTaken(phone, f.phoneCode)) return res.status(400).json({ success: false, message: 'Numéro de téléphone déjà utilisé' });
 
   const newUser = {
     id: crypto.randomUUID(),
     firstName: f.firstName, lastName: f.lastName || '', email,
     password: bcrypt.hashSync(f.password, 10),
-    phone: f.phone || '', village: f.village || '', clan: f.clan || '',
+    phone, village: f.village || '', clan: f.clan || '',
     location: f.location || '', role: 'member',
     ...Object.fromEntries(['middleName', 'birthDate', 'birthPlace', 'ancestor', 'father', 'mother'].map(k => [k, (f[k] || '').trim().slice(0, 100)])),
     sex: f.sex === 'F' ? 'F' : 'M', ...parentStatus(f), isActive: true,
@@ -207,11 +216,13 @@ app.post('/api/auth/register', (req, res) => {
 
 // CONNEXION
 app.post('/api/auth/login', (req, res) => {
-  const f = pick(req.body, ['email', 'password']);
-  const user = db.users.find(u => u.email === (f.email || '').trim().toLowerCase());
-  if (!user || !bcrypt.compareSync(f.password || '', user.password)) {
-    return res.status(401).json({ success: false, message: 'Email ou mot de passe incorrect' });
-  }
+  // « email » contient l'identifiant saisi : une adresse email ou un numéro de téléphone
+  const f = pick(req.body, ['email', 'password', 'phoneCode']);
+  const login = (f.email || '').trim().toLowerCase();
+  const phone = login.includes('@') ? '' : normalizePhone(login, f.phoneCode);
+  const matches = db.users.filter(u => (login.includes('@') ? u.email === login : phone && normalizePhone(u.phone, f.phoneCode) === phone));
+  const user = matches.find(u => bcrypt.compareSync(f.password || '', u.password));
+  if (!user) return res.status(401).json({ success: false, message: 'Identifiant ou mot de passe incorrect' });
   if (!user.isActive) return res.status(403).json({ success: false, message: 'Compte désactivé' });
 
   const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: '7d' });
@@ -241,22 +252,34 @@ app.put('/api/users/:id', authenticate, (req, res) => {
   if (req.user.id !== user.id && req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Non autorisé' });
   
   // Un membre ne peut pas se donner le rôle admin
-  const changes = pick(req.body, ['firstName', 'middleName', 'lastName', 'phone', 'village', 'clan', 'location', 'birthPlace', 'birthDate']);
+  const changes = pick(req.body, ['firstName', 'middleName', 'lastName', 'village', 'clan', 'location', 'birthPlace', 'birthDate']);
   for (const k of Object.keys(changes)) changes[k] = changes[k].trim().slice(0, 100);
   if (changes.firstName === '') return res.status(400).json({ success: false, message: 'Le prénom est obligatoire' });
 
-  // Changer d'email (= identifiant de connexion) demande le mot de passe actuel
+  // Email et téléphone servent à se connecter : les changer demande le mot de passe actuel
+  const ids = {};
   if (typeof req.body.email === 'string') {
     const email = req.body.email.trim().toLowerCase();
-    if (email !== user.email) {
-      if (req.user.id !== user.id) return res.status(403).json({ success: false, message: 'Seul le membre peut changer son email' });
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ success: false, message: 'Email invalide' });
-      if (db.users.some(u => u.email === email)) return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
-      if (typeof req.body.password !== 'string' || !bcrypt.compareSync(req.body.password, user.password)) {
-        return res.status(400).json({ success: false, message: 'Mot de passe actuel incorrect' });
-      }
-      changes.email = email;
+    if (email !== (user.email || '')) {
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ success: false, message: 'Email invalide' });
+      if (email && db.users.some(u => u.email === email)) return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
+      ids.email = email;
     }
+  }
+  if (typeof req.body.phone === 'string' && req.body.phone.trim() !== (user.phone || '')) {
+    const typed = req.body.phone.trim();
+    const phone = normalizePhone(typed, req.body.phoneCode);
+    if (typed && !phone) return res.status(400).json({ success: false, message: 'Numéro de téléphone invalide : vérifiez le pays et le numéro' });
+    if (phone && phoneTaken(phone, req.body.phoneCode, user.id)) return res.status(400).json({ success: false, message: 'Numéro de téléphone déjà utilisé' });
+    if (phone !== (user.phone || '')) ids.phone = phone;
+  }
+  if (Object.keys(ids).length) {
+    if (req.user.id !== user.id) return res.status(403).json({ success: false, message: 'Seul le membre peut changer son email ou son numéro' });
+    if (typeof req.body.password !== 'string' || !bcrypt.compareSync(req.body.password, user.password)) {
+      return res.status(400).json({ success: false, message: 'Mot de passe actuel incorrect' });
+    }
+    if (!(ids.email ?? user.email) && !(ids.phone ?? user.phone)) return res.status(400).json({ success: false, message: 'Gardez au moins un email ou un numéro de téléphone' });
+    Object.assign(changes, ids);
   }
   // Filiation : un membre remplit un champ vide, seul l'administrateur le modifie ensuite
   const family = pick(req.body, ['ancestor', 'father', 'mother', 'sex']);
