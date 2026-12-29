@@ -52,6 +52,51 @@ function parseFeed(xml, source) {
 // Date du jour à Kinshasa (UTC+1)
 const localDay = (offset = 0) => new Date(Date.now() + 3600e3 - offset * 86400e3).toISOString().slice(0, 10);
 
+// ---------- Vœux automatiques (textes préparés, personnalisés avec le prénom) ----------
+const WISHES = {
+  birthday: { icon: '🎂', title: 'Joyeux anniversaire', texts: [
+    "Que cette nouvelle année de vie vous apporte la santé, la paix et de belles réussites.",
+    "La famille Ba Bembe se réjouit avec vous. Que vos projets portent leurs fruits et que la joie remplisse votre maison.",
+    "En ce jour qui est le vôtre, recevez nos vœux de longue vie, de bonheur et de bénédictions."] },
+  christmas: { icon: '🎄', title: 'Joyeux Noël', texts: [
+    "Que la paix et la lumière de Noël remplissent votre foyer et ceux qui vous sont chers.",
+    "Toute la communauté vous souhaite une fête chaleureuse, entourée des vôtres.",
+    "Que ce Noël apporte la joie dans votre famille et l'espérance dans notre terre."] },
+  yearend: { icon: '✨', title: "Joyeuses fêtes de fin d'année", texts: [
+    "Merci d'avoir fait vivre la communauté. Que ces fêtes soient douces pour vous et votre famille.",
+    "Que l'année s'achève dans la paix, la santé et la solidarité.",
+    "Profitez de ces moments avec les vôtres. La communauté pense à vous."] },
+  newyear: { icon: '🎆', title: 'Bonne et heureuse année', texts: [
+    "Que l'année qui commence vous apporte santé, prospérité et paix.",
+    "Que vos projets réussissent et que notre communauté grandisse dans l'unité.",
+    "Meilleurs vœux à vous et à toute votre famille : joie, travail béni et longue vie."] }
+};
+
+// day au format AAAA-MM-JJ
+function greetingsFor(user, day) {
+  const year = Number(day.slice(0, 4)), monthDay = day.slice(5);
+  const list = [];
+  const add = (type, when) => {
+    const wish = WISHES[type];
+    const pick = crypto.createHash('sha1').update(`${user.id}-${type}-${when}`).digest()[0] % wish.texts.length;
+    list.push({ id: `${type}-${when}`, icon: wish.icon, title: `${wish.title}, ${user.firstName} !`, text: wish.texts[pick] });
+  };
+  // Anniversaire : le jour même, ou à la première visite dans les 3 jours qui suivent
+  const birth = (user.birthDate || '').slice(5);
+  if (birth) {
+    for (const y of [year, year - 1]) {
+      const leap = new Date(Date.UTC(y, 1, 29)).getUTCMonth() === 1;
+      const since = (Date.parse(day) - Date.parse(`${y}-${birth === '02-29' && !leap ? '02-28' : birth}`)) / 86400e3;
+      if (since >= 0 && since <= 3) add('birthday', y);
+    }
+  }
+  if (monthDay >= '12-24' && monthDay <= '12-26') add('christmas', year);
+  if (monthDay >= '12-27' && monthDay <= '12-30') add('yearend', year);
+  if (monthDay === '12-31') add('newyear', year + 1);
+  if (monthDay <= '01-07') add('newyear', year);
+  return list;
+}
+
 module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) {
   const config = () => (db.settings.ai = { frequency: 'hourly', sources: 'all', moderation: true, ...db.settings.ai });
   const store = () => (db.news = db.news || { items: [], hidden: [], updatedAt: null, status: [] });
@@ -150,6 +195,19 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
     res.json({ success: true });
   });
 
+  // Vœux non encore vus par ce membre
+  app.get('/api/greetings', authenticate, (req, res) => {
+    const seen = req.user.greetingsSeen || [];
+    res.json({ success: true, greetings: greetingsFor(req.user, localDay()).filter(g => !seen.includes(g.id)) });
+  });
+  app.post('/api/greetings/seen', authenticate, (req, res) => {
+    const valid = greetingsFor(req.user, localDay()).map(g => g.id);
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(id => valid.includes(id)) : [];
+    req.user.greetingsSeen = [...new Set([...(req.user.greetingsSeen || []), ...ids])].slice(-20);
+    saveDB();
+    res.json({ success: true });
+  });
+
   // Assistant : répond à partir des données du site (ce n'est pas un modèle de langage)
   app.post('/api/ai/ask', authenticate, (req, res) => {
     const q = String(req.body?.q || '').slice(0, 300).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -181,3 +239,4 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
   return { start };
 };
 module.exports.parseFeed = parseFeed;
+module.exports.greetingsFor = greetingsFor;

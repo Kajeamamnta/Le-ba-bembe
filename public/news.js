@@ -92,6 +92,23 @@ document.addEventListener('click', async event => {
   }
 });
 
+// ---------- Vœux à la première connexion ----------
+async function loadGreetings() {
+  try {
+    const { greetings } = await apiCall('GET', '/api/greetings');
+    if (!greetings.length) return;
+    $n('greetingList').innerHTML = greetings.map(g => `<div class="greeting"><div class="greeting-icon">${g.icon}</div><h2>${esc(g.title)}</h2><p>${esc(g.text)}</p></div>`).join('');
+    $n('greetingBox').dataset.ids = greetings.map(g => g.id).join(',');
+    $n('greetingBox').classList.add('open');
+  } catch (e) { console.warn('Vœux :', e.message); }
+}
+
+function closeGreetings() {
+  const box = $n('greetingBox');
+  box.classList.remove('open');
+  apiCall('POST', '/api/greetings/seen', { ids: box.dataset.ids.split(',') }).catch(() => {});
+}
+
 async function sendAIMessage() {
   const input = $n('aiInput');
   const q = input.value.trim();
