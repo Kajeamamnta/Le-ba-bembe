@@ -151,7 +151,8 @@ const isSelected = id => tree.selected?.id === id;
 function box(p, role, unlinked) {
   const f = tree.family;
   const kind = p.id === f.ancestorId ? 'ancestor' : p.sex === 'F' ? 'female' : '';
-  const info = [role, p.member ? '✔ Membre inscrit' : '', p.birthDate ? `né(e) le ${p.birthDate.split('-').reverse().join('/')}` : '', unlinked ? '⚠️ lien à confirmer' : ''].filter(Boolean).join(' • ');
+  const date = d => d.split('-').reverse().join('/');
+  const info = [role, p.member ? '✔ Membre inscrit' : '', p.birthDate ? `né(e) le ${date(p.birthDate)}` : '', p.deathDate ? `✝ décédé(e) le ${date(p.deathDate)}` : '', unlinked ? '⚠️ lien à confirmer' : ''].filter(Boolean).join(' • ');
   return `<button class="person ${kind}${unlinked ? ' unlinked' : ''}${isSelected(p.id) ? ' selected' : ''}" data-person="${esc(p.id)}"><strong>${esc(personName(p))}</strong>${info ? `<small>${esc(info)}</small>` : ''}</button>`;
 }
 
@@ -209,6 +210,7 @@ function editor(person) {
     ${input('lastName', 'Nom', p.lastName)}${input('middleName', 'Postnom', p.middleName)}${input('firstName', 'Prénom', p.firstName)}
     <label>Sexe<select name="sex"><option value="M">Masculin</option><option value="F"${p.sex === 'F' ? ' selected' : ''}>Féminin</option></select></label>
     ${input('birthDate', 'Date de naissance', p.birthDate, 'date')}${input('birthPlace', 'Lieu de naissance', p.birthPlace)}
+    ${input('deathDate', 'Date de décès (laisser vide si la personne est en vie)', p.deathDate, 'date')}
     ${isAncestor && mode === 'edit' ? input('province', "Province d'origine (héritée par la descendance)", f.province) + input('provenance', 'Lieu de provenance (hérité par la descendance)', f.provenance) : ''}
     ${input('village', 'Village', p.village)}${input('residence', 'Lieu de résidence', p.residence)}${input('contact', 'Contact', p.contact, 'tel')}
     ${mode === 'spouse' || mode === 'ancestor' ? '' : parents('fatherId', 'Père', 'M') + parents('motherId', 'Mère', 'F')}

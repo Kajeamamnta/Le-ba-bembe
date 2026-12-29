@@ -6,7 +6,7 @@
 const crypto = require('crypto');
 
 // Champs d'une case (longueur maximale)
-const FIELDS = { lastName: 100, middleName: 100, firstName: 100, birthDate: 10, birthPlace: 100, village: 100, residence: 100, contact: 100 };
+const FIELDS = { lastName: 100, middleName: 100, firstName: 100, birthDate: 10, birthPlace: 100, deathDate: 10, village: 100, residence: 100, contact: 100 };
 // Champ de la case -> champ du compte membre
 const FROM_USER = { lastName: 'lastName', middleName: 'middleName', firstName: 'firstName', birthDate: 'birthDate', birthPlace: 'birthPlace', village: 'village', residence: 'location', contact: 'phone', sex: 'sex' };
 const PRIVATE = ['birthDate', 'birthPlace', 'residence', 'contact'];
@@ -166,9 +166,10 @@ module.exports = function genealogy(app, { db, saveDB, authenticate, requireAdmi
     next();
   };
   const admin = [authenticate, requireAdmin];
+  const badDates = p => Boolean(p.birthDate && p.deathDate && p.deathDate < p.birthDate);
   const readFields = (body, person) => {
     for (const [k, max] of Object.entries(FIELDS)) if (typeof body?.[k] === 'string') person[k] = clean(body[k], max);
-    if (person.birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(person.birthDate)) person.birthDate = '';
+    for (const k of ['birthDate', 'deathDate']) if (person[k] && !/^\d{4}-\d{2}-\d{2}$/.test(person[k])) person[k] = '';
     if (['M', 'F'].includes(body?.sex)) person.sex = body.sex;
     return person;
   };
@@ -214,6 +215,7 @@ module.exports = function genealogy(app, { db, saveDB, authenticate, requireAdmi
     const family = req.family;
     const person = readFields(req.body, newPerson());
     if (!fullName(person)) return fail(res, 'Indiquez au moins le nom ou le prénom');
+    if (badDates(person)) return fail(res, 'La date de décès précède la date de naissance');
     if (family.people.length >= 3000) return fail(res, 'Arbre trop grand');
     const spouseOf = family.people.find(p => p.id === req.body.spouseOf);
     try {
@@ -234,6 +236,7 @@ module.exports = function genealogy(app, { db, saveDB, authenticate, requireAdmi
     if (!person) return fail(res, 'Personne non trouvée', 404);
     const next = readFields(req.body, { ...person });
     if (!fullName(next)) return fail(res, 'Indiquez au moins le nom ou le prénom');
+    if (badDates(next)) return fail(res, 'La date de décès précède la date de naissance');
     try { setParents(family, person, req.body); } catch (e) { return fail(res, e.message); }
     Object.assign(person, next, { fatherId: person.fatherId, motherId: person.motherId, auto: false });
     if (person.id === family.ancestorId) familyFields({ province: req.body.province, provenance: req.body.provenance }, family);
