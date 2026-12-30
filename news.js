@@ -161,10 +161,10 @@ const LANGUAGE_WORDS = {
   en: /\b(hello|hi|hey|news|birthdays?|family|tree|what|the|show|give|me|politics|economy|latest|please|east|eastern|world|today|about|from|thanks?)\b/g,
   fr: /\b(bonjour|bonsoir|salut|actualites?|nouvelles|anniversaires?|famille|arbre|quoi|quelles?|les|des|du|la|de|donne|merci|politique|economie)\b/g
 };
-// La langue de la question ; si elle n'est pas claire, celle choisie par le membre
+// La langue de la question ; si elle n'est pas claire, celle de la conversation (français au départ)
 function languageOf(q, chosen) {
   const scores = Object.entries(LANGUAGE_WORDS).map(([lang, words]) => [lang, (q.match(words) || []).length]).sort((a, b) => b[1] - a[1]);
-  return scores[0][1] > scores[1][1] ? scores[0][0] : ANSWERS[chosen] ? chosen : 'sw';
+  return scores[0][1] > scores[1][1] ? scores[0][0] : ANSWERS[chosen] ? chosen : 'fr';
 }
 const TOPIC_WORDS = {
   politique: /politi|siasa/, education: /education|elimu|school|shule/, economie: /econom|uchumi/,

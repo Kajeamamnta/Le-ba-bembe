@@ -134,21 +134,20 @@ function closeGreetings() {
   apiCall('POST', '/api/greetings/seen', { ids: box.dataset.ids.split(',') }).catch(() => {});
 }
 
-// ---------- Langue de la conversation avec l'assistant (swahili au départ) ----------
+// ---------- Langue de l'assistant : français au départ, puis celle des questions ----------
 const AI_TEXT = {
   sw: { title: '🤖 Msaidizi wa Ba Bembe', status: 'Anapatikana kila wakati', ask: 'Uliza swali lako...', name: '🤖 Msaidizi', welcome: 'Jambo! 👋 Mimi ni msaidizi wa jumuiya ya Ba Bembe. Nikusaidie nini? Unaweza kuniuliza kwa Kiswahili, Kifaransa au Kiingereza.' },
-  fr: { title: '🤖 Assistant Ba Bembe', status: 'Toujours disponible', ask: 'Posez votre question...', name: '🤖 Assistant', welcome: "Bonjour ! 👋 Je suis l'assistant de la communauté Ba Bembe. Comment puis-je vous aider ?" },
+  fr: { title: '🤖 Assistant Ba Bembe', status: 'Toujours disponible', ask: 'Posez votre question...', name: '🤖 Assistant', welcome: "Bonjour ! 👋 Je suis l'assistant de la communauté Ba Bembe. Comment puis-je vous aider ? Écrivez en français, en swahili ou en anglais." },
   en: { title: '🤖 Ba Bembe Assistant', status: 'Always available', ask: 'Ask your question...', name: '🤖 Assistant', welcome: 'Hello! 👋 I am the Ba Bembe community assistant. How can I help you?' }
 };
-let aiLanguage = 'sw';
+let aiLanguage = 'fr';
 function setAILanguage(lang) {
-  aiLanguage = AI_TEXT[lang] ? lang : 'sw';
+  aiLanguage = AI_TEXT[lang] ? lang : 'fr';
   const text = AI_TEXT[aiLanguage];
   $n('aiTitle').textContent = text.title;
   $n('aiState').textContent = text.status;
   $n('aiInput').placeholder = text.ask;
   $n('aiWelcome').innerHTML = `<strong>${text.name}</strong><br>${esc(text.welcome)}`;
-  document.querySelectorAll('[data-ai-lang]').forEach(b => b.classList.toggle('active', b.dataset.aiLang === aiLanguage));
 }
 
 async function sendAIMessage() {
@@ -168,4 +167,4 @@ async function sendAIMessage() {
   box.scrollTop = box.scrollHeight;
 }
 
-setAILanguage('sw');
+setAILanguage('fr');
