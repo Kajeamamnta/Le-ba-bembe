@@ -7,14 +7,14 @@ let onlineIds = [];
 const $c = id => document.getElementById(id);
 
 // ---------- Choisir qui appeler ----------
-async function startCall(type) {
+async function startCall(type, clan) { // clan : seuls ses membres sont proposés
   if (call.stream || call.id) return;
   try { users = (await apiCall('GET', '/api/users')).users.map(withName); } catch {}
-  const online = users.filter(u => onlineIds.includes(u.id) && u.id !== currentUser.id);
+  const online = users.filter(u => onlineIds.includes(u.id) && u.id !== currentUser.id && clanKey(u.clan) === clan);
   $c('callPickerTitle').textContent = type === 'video' ? '📹 Appel vidéo' : '📞 Appel audio';
   $c('callPickerList').innerHTML = online.length
     ? online.map(u => `<button class="call-member" data-id="${esc(u.id)}" data-type="${type}"><span class="user-avatar">${esc(u.name.charAt(0).toUpperCase())}</span>${esc(u.name)}<i></i></button>`).join('')
-    : '<p>Aucun autre membre en ligne pour le moment. La personne doit avoir le site ouvert et être connectée.</p>';
+    : '<p>Aucun autre membre de votre clan en ligne pour le moment. La personne doit avoir le site ouvert et être connectée.</p>';
   $c('callPicker').classList.add('open');
 }
 const closeCallPicker = () => $c('callPicker').classList.remove('open');
@@ -239,8 +239,9 @@ async function startVoice() {
       $c('chatInputBar').classList.remove('hidden');
       if (!voice.send) return;
       const duration = (Date.now() - voice.started) / 1000;
+      const where = chatTarget();
       const audio = await new Blob(voice.chunks, { type: recorder.mimeType }).arrayBuffer();
-      socket.timeout(30000).emit('send-voice', { audio, type: recorder.mimeType, duration }, (error, result) => {
+      socket.timeout(30000).emit('send-voice', { ...where, audio, type: recorder.mimeType, duration }, (error, result) => {
         if (error || result?.error) alert('❌ ' + (result?.error || "Message vocal non envoyé"));
       });
     };

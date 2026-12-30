@@ -328,6 +328,16 @@
   .chat-input { background: var(--light); border-top: none; padding: 14px; }
   .chat-input input { border: none; border-radius: 999px; padding: 12px 16px; background: var(--light); box-shadow: var(--inset); }
   .chat-toggle { background: var(--grad); box-shadow: var(--glow); }
+  .chat-head-btn { background: none; border: none; color: #fff; cursor: pointer; margin-left: 10px; font-size: 1rem; }
+  .chat-tabs { display: flex; gap: 6px; padding: 8px; background: var(--light); }
+  .chat-tabs button { flex: 1; min-width: 0; border: none; border-radius: 999px; padding: 8px 4px; font: inherit; font-size: 0.8rem; cursor: pointer; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); }
+  .chat-tabs button.active { background: var(--grad); color: #fff; }
+  .chat-tabs b:not(:empty) { background: #e11d48; color: #fff; border-radius: 999px; padding: 0 6px; }
+  .chat-people { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
+  .chat-people input { width: 100%; padding: 10px 14px; margin-bottom: 10px; border: none; border-radius: 999px; background: var(--light); color: var(--dark); box-shadow: var(--inset); }
+  .chat-people .call-member i.off { background: #9ca3af; }
+  .chat-people .call-member b { margin-left: 6px; background: #e11d48; color: #fff; border-radius: 999px; padding: 0 7px; }
+  .chat-back { border: none; background: var(--light); color: var(--dark); text-align: left; padding: 8px 14px; cursor: pointer; font: inherit; }
   .ai-fab { background: linear-gradient(135deg, #a78bfa, #6366f1); box-shadow: 0 10px 22px rgba(99,102,241,0.38); }
 
   /* Administration */
@@ -1002,17 +1012,27 @@
 
 <div class="chat-widget" id="chatWidget">
   <div class="chat-header">
-    <div><strong>💬 Chat Communautaire</strong><div style="font-size:0.8em;opacity:0.9;"><span id="onlineCount">0</span> en ligne</div></div>
+    <div><strong id="chatTitle">💬 Tchat communautaire</strong><div style="font-size:0.8em;opacity:0.9;"><span id="onlineCount">0</span> en ligne</div></div>
     <div>
-      <button onclick="startCall('audio')" style="background:none;border:none;color:white;cursor:pointer;margin-right:10px;">📞</button>
-      <button onclick="startCall('video')" style="background:none;border:none;color:white;cursor:pointer;margin-right:10px;">📹</button>
-      <button onclick="toggleChat()" style="background:none;border:none;color:white;cursor:pointer;">✕</button>
+      <button class="chat-head-btn chat-call hidden" onclick="chatCall('audio')" aria-label="Appel audio">📞</button>
+      <button class="chat-head-btn chat-call hidden" onclick="chatCall('video')" aria-label="Appel vidéo">📹</button>
+      <button class="chat-head-btn" onclick="toggleChat()" aria-label="Fermer">✕</button>
     </div>
   </div>
+  <div class="chat-tabs">
+    <button data-scope="general" class="active" onclick="openChat('general')">🌍 Général</button>
+    <button data-scope="clan" onclick="openChat('clan')">👨‍👩‍👧 Mon clan</button>
+    <button data-scope="private" onclick="openChat('private')">👤 Privé <b id="chatUnread"></b></button>
+  </div>
+  <div class="chat-people hidden" id="chatPeople">
+    <input type="search" id="chatSearch" placeholder="Rechercher un membre..." oninput="renderPeople()">
+    <div id="chatPeopleList" data-no-i18n></div>
+  </div>
+  <button class="chat-back hidden" id="chatBack" onclick="openChat('private')">← Tous les membres</button>
   <div class="chat-messages" id="chatMessages"></div>
   <div class="chat-input" id="chatInputBar">
     <input type="text" id="chatInput" placeholder="Votre message..." onkeypress="if(event.key==='Enter')sendMessage()">
-    <button class="btn btn-secondary" style="width:auto;padding:12px 16px;" onclick="startVoice()" aria-label="Enregistrer un message vocal">🎤</button>
+    <button class="btn btn-secondary chat-mic hidden" style="width:auto;padding:12px 16px;" onclick="startVoice()" aria-label="Enregistrer un message vocal">🎤</button>
     <button class="btn btn-primary" style="width:auto;" onclick="sendMessage()">➤</button>
   </div>
   <div class="chat-input hidden" id="voiceBar">
@@ -1391,7 +1411,7 @@ function enterSite() {
 
 // ---------- Mon profil ----------
 const PROFILE_FIELDS = { profLastName: 'lastName', profMiddleName: 'middleName', profFirstName: 'firstName', profPhone: 'phone', profEmail: 'email', profLocation: 'location', profBirthPlace: 'birthPlace', profVillage: 'village', profClan: 'clan', profBirthDate: 'birthDate', profAncestor: 'ancestor', profFather: 'father', profMother: 'mother', profSex: 'sex' };
-const FAMILY_PROFILE = ['profAncestor', 'profFather', 'profMother', 'profSex'];
+const FAMILY_PROFILE = ['profClan', 'profAncestor', 'profFather', 'profMother', 'profSex'];
 
 function openProfile() {
   document.getElementById('profAvatar').innerHTML = avatarHTML(currentUser.photoUrl, currentUser.name);
@@ -1496,6 +1516,7 @@ function loadMembers() {
         <p>📍 ${esc(u.location || 'Non spécifié')}</p>
         <p>🌳 Village: ${esc(u.village || 'Non spécifié')}</p>
         ${u.clan ? `<p>👨‍👩‍👧 Clan: ${esc(u.clan)}</p>` : ''}
+        ${u.id !== currentUser.id ? `<button class="btn btn-primary" data-write="${esc(u.id)}" onclick="writeTo(this.dataset.write)">💬 Écrire</button>` : ''}
       </div>
     </div>
   `).join('');
@@ -1511,32 +1532,6 @@ function filterMembers() {
 
 function toggleChat() { document.getElementById('chatWidget').classList.toggle('active'); document.getElementById('aiWidget').classList.remove('active'); }
 function toggleAI() { document.getElementById('aiWidget').classList.toggle('active'); document.getElementById('chatWidget').classList.remove('active'); }
-
-function addMessage(m) {
-  const msgs = document.getElementById('chatMessages');
-  const mine = m.userId === currentUser.id;
-  // insertAdjacentHTML : n'interrompt pas un message vocal en cours d'écoute
-  const content = m.audio ? `<audio controls preload="none" src="${esc(m.audio)}"></audio><small>🎤 ${Math.floor((m.duration || 0) / 60)}:${String((m.duration || 0) % 60).padStart(2, '0')}</small>` : esc(m.text);
-  msgs.insertAdjacentHTML('beforeend', `<div class="message ${mine ? 'sent' : 'received'}">${mine ? '' : `<strong>${esc(m.author)}</strong><br>`}${content}</div>`);
-  msgs.scrollTop = msgs.scrollHeight;
-}
-
-function connectChat() {
-  socket = io({ auth: { token } });
-  bindCalls(socket);
-  socket.on('history', list => { document.getElementById('chatMessages').innerHTML = ''; list.forEach(addMessage); });
-  socket.on('new-message', addMessage);
-  socket.on('users-online', ids => { document.getElementById('onlineCount').textContent = ids.length; });
-}
-
-function sendMessage() {
-  const input = document.getElementById('chatInput');
-  const text = input.value.trim();
-  if (!text || !socket) return;
-  socket.emit('send-message', { text });
-  input.value = '';
-}
-
 
 function openAdmin() {
   if (currentUser.role !== 'admin') { alert('❌ Accès réservé aux administrateurs'); return; }
@@ -1571,6 +1566,7 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 <script src="/news.js"></script>
 <script src="/feed.js"></script>
 <script src="/calls.js"></script>
+<script src="/chat.js"></script>
 <script src="/i18n.js"></script>
 <script src="/nav.js"></script>
 </body>

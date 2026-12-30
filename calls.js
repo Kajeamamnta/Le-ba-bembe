@@ -11,7 +11,7 @@ const AUDIO_TYPES = { 'audio/webm': '.webm', 'audio/mp4': '.m4a', 'audio/ogg': '
 const MAX_AUDIO_BYTES = 2.5 * 1024 * 1024;
 const RING_MS = 35000;
 
-module.exports = function calls(app, io, { db, saveDB, authenticate, isCloudReady, uploadDir }) {
+module.exports = function calls(app, io, { db, authenticate, isCloudReady, uploadDir, chat }) {
   const room = userId => `user:${userId}`;
   const active = new Map(); // callId -> { from, to, fromSocket, toSocket, timer }
   const audioDir = path.join(uploadDir, 'audio');
@@ -103,19 +103,17 @@ module.exports = function calls(app, io, { db, saveDB, authenticate, isCloudRead
       if (!Buffer.isBuffer(buffer) || !buffer.length || buffer.length > MAX_AUDIO_BYTES || !Object.hasOwn(AUDIO_TYPES, type)) {
         return reply(ack, { error: 'Message vocal invalide ou trop long' });
       }
+      if (data.scope === 'general') return reply(ack, { error: 'Le tchat général accepte seulement le texte' });
+      const where = chat.target(me, data);
+      if (where.error) return reply(ack, where);
       if (Date.now() - lastVoice < 2000) return reply(ack, { error: 'Patientez un instant' });
       lastVoice = Date.now();
       try {
-        const message = {
-          id: crypto.randomUUID(), userId: me.id, author: fullName(), text: '',
+        chat.publish(me, where.fields, {
+          text: '',
           audio: await storeAudio(buffer, type),
-          duration: Math.min(Math.max(Math.round(Number(data.duration)) || 0, 0), 120),
-          timestamp: new Date()
-        };
-        db.messages.push(message);
-        if (db.messages.length > 1000) db.messages = db.messages.slice(-1000);
-        saveDB();
-        io.emit('new-message', message);
+          duration: Math.min(Math.max(Math.round(Number(data.duration)) || 0, 0), 120)
+        });
         reply(ack, {});
       } catch (e) {
         console.error('Message vocal :', e.message);

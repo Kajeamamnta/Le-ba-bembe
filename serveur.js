@@ -255,6 +255,7 @@ app.put('/api/users/:id', authenticate, (req, res) => {
   
   // Un membre ne peut pas se donner le rôle admin
   const changes = pick(req.body, ['firstName', 'middleName', 'lastName', 'village', 'clan', 'location', 'birthPlace', 'birthDate']);
+  if (req.user.role !== 'admin' && user.clan) delete changes.clan;
   for (const k of Object.keys(changes)) changes[k] = changes[k].trim().slice(0, 100);
   if (changes.firstName === '') return res.status(400).json({ success: false, message: 'Le prénom est obligatoire' });
 
@@ -418,24 +419,6 @@ io.on('connection', (socket) => {
   console.log('✅ Utilisateur connecté:', socket.user.email);
   onlineUsers.set(socket.user.id, socket.id);
   io.emit('users-online', Array.from(onlineUsers.keys()));
-  socket.emit('history', db.messages.slice(-50));
-
-  socket.on('send-message', (data) => {
-    const text = typeof data?.text === 'string' ? data.text.trim().slice(0, 1000) : '';
-    if (!text) return;
-    const message = {
-      id: crypto.randomUUID(),
-      userId: socket.user.id,
-      author: fullName(socket.user),
-      text,
-      timestamp: new Date()
-    };
-    db.messages.push(message);
-    if (db.messages.length > 1000) db.messages = db.messages.slice(-1000);
-    saveDB();
-    io.emit('new-message', message);
-  });
-
   socket.on('typing', (data) => {
     socket.broadcast.emit('user-typing', data);
   });
@@ -449,7 +432,8 @@ io.on('connection', (socket) => {
   });
 });
 
-callFeatures(app, io, { db, saveDB, authenticate, isCloudReady: () => cloudReady, uploadDir: UPLOAD_DIR });
+const chat = require('./chat')(io, { db, saveDB });
+callFeatures(app, io, { db, authenticate, chat, isCloudReady: () => cloudReady, uploadDir: UPLOAD_DIR });
 
 // ============================================================
 // ROUTE PRINCIPALE (sert le frontend)
