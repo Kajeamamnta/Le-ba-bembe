@@ -129,6 +129,51 @@ function greetingsFor(user, day) {
   return list;
 }
 
+// ---------- Langues de l'assistant ----------
+const ANSWERS = {
+  fr: {
+    birthdays: names => `🎂 Aujourd'hui, joyeux anniversaire à ${names} !`, noBirthday: "Aucun anniversaire parmi les membres aujourd'hui.",
+    videos: '🎬 Les plus vues cette semaine :', noVideo: 'Pas encore de vidéos vues cette semaine.', views: n => `${n} vues`,
+    family: '🌳 Ouvrez « Arbre généalogique » pour voir les arbres. Vos informations familiales se remplissent dans « Mon profil ».',
+    thanks: 'Avec plaisir ! 😊', hello: 'Bonjour ! 👋 Demandez-moi par exemple : « actualités du Sud-Kivu », « économie », « anniversaires » ou « vidéos ».',
+    nothing: "Je n'ai rien trouvé. Je réponds sur les actualités, les anniversaires, les vidéos et la généalogie.",
+    found: '📰 Voici ce que j’ai trouvé :'
+  },
+  sw: {
+    birthdays: names => `🎂 Leo ni siku ya kuzaliwa ya ${names}. Heri na baraka!`, noBirthday: 'Leo hakuna mwanachama mwenye siku ya kuzaliwa.',
+    videos: '🎬 Video zilizotazamwa zaidi wiki hii:', noVideo: 'Bado hakuna video iliyotazamwa wiki hii.', views: n => `mara ${n}`,
+    family: '🌳 Fungua « Mti wa ukoo » kuona familia. Taarifa za familia yako unazijaza katika « Wasifu wangu ».',
+    thanks: 'Karibu sana! 😊', hello: 'Jambo! 👋 Niulize kwa mfano: « habari za Sud-Kivu », « uchumi », « siku za kuzaliwa » au « video ».',
+    nothing: 'Sikupata kitu. Ninajibu kuhusu habari, siku za kuzaliwa, video na ukoo.',
+    found: '📰 Hizi ndizo nilizopata (habari ziko kwa Kifaransa):'
+  },
+  en: {
+    birthdays: names => `🎂 Today is the birthday of ${names}. Happy birthday!`, noBirthday: 'No member has a birthday today.',
+    videos: '🎬 Most viewed this week:', noVideo: 'No video viewed this week yet.', views: n => `${n} views`,
+    family: '🌳 Open « Family tree » to see the trees. You fill in your family details in « My profile ».',
+    thanks: 'You are welcome! 😊', hello: 'Hello! 👋 Ask me for example: « news from South Kivu », « economy », « birthdays » or « videos ».',
+    nothing: 'I found nothing. I answer about news, birthdays, videos and family trees.',
+    found: '📰 Here is what I found (articles are in French):'
+  }
+};
+const LANGUAGE_WORDS = {
+  sw: /\b(habari|jambo|hujambo|mambo|shikamoo|siku|kuzaliwa|familia|ukoo|siasa|elimu|uchumi|dini|utamaduni|nini|gani|leo|nipe|nataka|kuhusu|mashariki|dunia|asante|za|ya|wa)\b/g,
+  en: /\b(hello|hi|hey|news|birthdays?|family|tree|what|the|show|give|me|politics|economy|latest|please|east|eastern|world|today|about|from|thanks?)\b/g,
+  fr: /\b(bonjour|bonsoir|salut|actualites?|nouvelles|anniversaires?|famille|arbre|quoi|quelles?|les|des|du|la|de|donne|merci|politique|economie)\b/g
+};
+// La langue de la question ; si elle n'est pas claire, celle choisie par le membre
+function languageOf(q, chosen) {
+  const scores = Object.entries(LANGUAGE_WORDS).map(([lang, words]) => [lang, (q.match(words) || []).length]).sort((a, b) => b[1] - a[1]);
+  return scores[0][1] > scores[1][1] ? scores[0][0] : ANSWERS[chosen] ? chosen : 'sw';
+}
+const TOPIC_WORDS = {
+  politique: /politi|siasa/, education: /education|elimu|school|shule/, economie: /econom|uchumi/,
+  religion: /religi|dini|church|kanisa/, culture: /cultur|utamaduni/
+};
+const STOP_WORDS = new Set(['actualite', 'actualites', 'nouvelles', 'infos', 'information', 'informations', 'dernieres', 'quoi', 'donne', 'quelles', 'sont', 'monde', 'national', 'nationales', 'international', 'congo',
+  'news', 'latest', 'about', 'what', 'show', 'give', 'tell', 'please', 'from', 'with', 'there', 'have', 'today', 'world', 'east', 'eastern', 'south', 'north',
+  'habari', 'nini', 'gani', 'kuhusu', 'nipe', 'nataka', 'mashariki', 'dunia', 'kitaifa', 'kivu']);
+
 module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) {
   const config = () => (db.settings.ai = { frequency: 'hourly', sources: 'all', moderation: true, ...db.settings.ai });
   const store = () => (db.news = db.news || { items: [], hidden: [], updatedAt: null, status: [] });
@@ -249,32 +294,37 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
     res.json({ success: true });
   });
 
-  // Assistant : répond à partir des données du site (ce n'est pas un modèle de langage)
+  // Assistant : répond à partir des données du site (ce n'est pas un modèle de langage),
+  // en français, swahili ou anglais
   app.post('/api/ai/ask', authenticate, (req, res) => {
     const q = String(req.body?.q || '').slice(0, 300).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const reply = (text, links = []) => res.json({ success: true, text, links });
-    if (/anniversaire/.test(q)) {
+    const lang = languageOf(q, req.body?.lang);
+    const say = ANSWERS[lang];
+    const reply = (text, links = []) => res.json({ success: true, lang, text, links });
+    if (/anniversaire|birthday|kuzaliwa/.test(q)) {
       const names = birthdays();
-      return reply(names.length ? `🎂 Aujourd'hui, joyeux anniversaire à ${names.join(', ')} !` : "Aucun anniversaire parmi les membres aujourd'hui.");
+      return reply(names.length ? say.birthdays(names.join(', ')) : say.noBirthday);
     }
     if (/video/.test(q)) {
       const top = topVideos().week;
-      return reply(top.length ? '🎬 Les plus vues cette semaine :' : 'Pas encore de vidéos vues cette semaine.', top.map(v => ({ title: `${v.title} (${v.views} vues)`, url: `/?video=${v.id}` })));
+      return reply(top.length ? say.videos : say.noVideo, top.map(v => ({ title: `${v.title} (${say.views(v.views)})`, url: `/?video=${v.id}` })));
     }
-    if (/genealog|famille|ancetre|arbre/.test(q)) return reply('🌳 Ouvrez « Généalogie » pour voir les arbres. Vos informations familiales se remplissent dans « Mon profil ».');
-    if (/^\s*(bonjour|bonsoir|salut|mbote)\b/.test(q)) return reply('Mbote ! 👋 Demandez-moi par exemple : « actualités du Sud-Kivu », « économie », « anniversaires » ou « vidéos ».');
+    if (/genealog|famille|ancetre|arbre|family|ancestor|tree|familia|ukoo|\bbabu\b/.test(q)) return reply(say.family);
+    if (/^\s*(asante|merci|thanks?|thank you)\b/.test(q)) return reply(say.thanks);
+    if (/^\s*(bonjour|bonsoir|salut|mbote|hello|hi|hey|good (morning|evening)|jambo|hujambo|shikamoo|mambo|habari (yako|za (asubuhi|mchana|jioni)))\b/.test(q)) return reply(say.hello);
 
-    const region = /kivu|katanga|tanganyika|maniema|ituri|uvira|fizi|bukavu|goma|\best\b/.test(q) ? 'est' : /monde|international/.test(q) ? 'monde' : /national|rdc|congo|kinshasa/.test(q) ? 'national' : null;
-    const topic = Object.keys(TOPICS).find(t => q.includes(t));
-    const terms = q.split(/[^a-z0-9]+/).filter(w => w.length > 3 && !['actualite', 'actualites', 'nouvelles', 'infos', 'information', 'informations', 'dernieres', 'quoi', 'donne', 'quelles', 'sont', 'monde', 'national', 'nationales', 'international', 'congo', ...Object.keys(TOPICS)].includes(w));
-    const wantsNews = region || topic || /actu|nouvelle|info/.test(q);
+    const region = /kivu|katanga|tanganyika|maniema|ituri|uvira|fizi|bukavu|goma|mashariki|\beast(ern)?\b|\bl['’]est\b|\best de la\b/.test(q) ? 'est'
+      : /monde|international|world|dunia/.test(q) ? 'monde' : /national|rdc|drc|congo|kinshasa|kitaifa/.test(q) ? 'national' : null;
+    const topic = Object.keys(TOPIC_WORDS).find(t => TOPIC_WORDS[t].test(q));
+    const terms = q.split(/[^a-z0-9]+/).filter(w => w.length > 3 && !STOP_WORDS.has(w) && !Object.values(TOPIC_WORDS).some(p => p.test(w)));
+    const wantsNews = region || topic || /actu|nouvelle|info|news|habari/.test(q);
     const plainText = i => `${i.title} ${i.summary}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     let found = visible().filter(i => (!region || i.region === region) && (!topic || i.topic === topic));
     const matching = terms.length ? found.filter(i => terms.some(t => plainText(i).includes(t))) : [];
     if (matching.length) found = matching;
     else if (!wantsNews) found = [];
-    if (!found.length) return reply("Je n'ai rien trouvé. Je réponds sur les actualités, les anniversaires, les vidéos et la généalogie.");
-    reply('📰 Voici ce que j’ai trouvé :', found.slice(0, 4).map(i => ({ title: `${i.title} — ${i.source}`, url: i.link })));
+    if (!found.length) return reply(say.nothing);
+    reply(say.found, found.slice(0, 4).map(i => ({ title: `${i.title} — ${i.source}`, url: i.link })));
   });
 
   return { start };

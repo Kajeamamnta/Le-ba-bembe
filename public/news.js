@@ -134,6 +134,23 @@ function closeGreetings() {
   apiCall('POST', '/api/greetings/seen', { ids: box.dataset.ids.split(',') }).catch(() => {});
 }
 
+// ---------- Langue de la conversation avec l'assistant (swahili au départ) ----------
+const AI_TEXT = {
+  sw: { title: '🤖 Msaidizi wa Ba Bembe', status: 'Anapatikana kila wakati', ask: 'Uliza swali lako...', name: '🤖 Msaidizi', welcome: 'Jambo! 👋 Mimi ni msaidizi wa jumuiya ya Ba Bembe. Nikusaidie nini? Unaweza kuniuliza kwa Kiswahili, Kifaransa au Kiingereza.' },
+  fr: { title: '🤖 Assistant Ba Bembe', status: 'Toujours disponible', ask: 'Posez votre question...', name: '🤖 Assistant', welcome: "Bonjour ! 👋 Je suis l'assistant de la communauté Ba Bembe. Comment puis-je vous aider ?" },
+  en: { title: '🤖 Ba Bembe Assistant', status: 'Always available', ask: 'Ask your question...', name: '🤖 Assistant', welcome: 'Hello! 👋 I am the Ba Bembe community assistant. How can I help you?' }
+};
+let aiLanguage = 'sw';
+function setAILanguage(lang) {
+  aiLanguage = AI_TEXT[lang] ? lang : 'sw';
+  const text = AI_TEXT[aiLanguage];
+  $n('aiTitle').textContent = text.title;
+  $n('aiState').textContent = text.status;
+  $n('aiInput').placeholder = text.ask;
+  $n('aiWelcome').innerHTML = `<strong>${text.name}</strong><br>${esc(text.welcome)}`;
+  document.querySelectorAll('[data-ai-lang]').forEach(b => b.classList.toggle('active', b.dataset.aiLang === aiLanguage));
+}
+
 async function sendAIMessage() {
   const input = $n('aiInput');
   const q = input.value.trim();
@@ -143,9 +160,12 @@ async function sendAIMessage() {
   input.value = '';
   let html;
   try {
-    const r = await apiCall('POST', '/api/ai/ask', { q });
+    const r = await apiCall('POST', '/api/ai/ask', { q, lang: aiLanguage });
+    if (r.lang !== aiLanguage) setAILanguage(r.lang); // on continue dans la langue de la question
     html = esc(r.text) + r.links.map(l => `<br>• <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join('');
   } catch (e) { html = '❌ ' + esc(e.message); }
-  box.insertAdjacentHTML('beforeend', `<div class="message received"><strong>🤖 Assistant</strong><br>${html}</div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="message received"><strong>${AI_TEXT[aiLanguage].name}</strong><br>${html}</div>`);
   box.scrollTop = box.scrollHeight;
 }
+
+setAILanguage('sw');

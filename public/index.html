@@ -569,6 +569,10 @@
   [data-theme="dark"] .bottom-nav .center span { border-color: var(--light); }
   [data-theme="dark"] :is(.news-item, .data-table td, .data-table th) { border-color: rgba(255,255,255,0.1); }
   [data-theme="dark"] footer { background: #080d1a; color: #e8edfa; }
+  .ai-langs { display: flex; gap: 6px; padding: 8px 12px; background: var(--light); }
+  .ai-langs button { flex: 1; border: 2px solid rgba(100,130,190,0.35); background: transparent; color: var(--dark); border-radius: 999px; padding: 5px; font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .ai-langs button.active { background: var(--grad); border-color: transparent; color: #fff; }
+  #aiMessages a { color: inherit; overflow-wrap: anywhere; }
 </style>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
 </head>
@@ -887,16 +891,17 @@
   </div>
 </div>
 
-<div class="chat-widget" id="aiWidget" style="bottom:90px;">
+<div class="chat-widget" id="aiWidget" style="bottom:90px;" data-no-i18n>
   <div class="chat-header" style="background:var(--accent);">
-    <div><strong>🤖 Assistant AI Ba Bembe</strong><div style="font-size:0.8em;opacity:0.9;">Toujours disponible</div></div>
-    <button onclick="toggleAI()" style="background:none;border:none;color:white;cursor:pointer;">✕</button>
+    <div><strong id="aiTitle"></strong><div id="aiState" style="font-size:0.8em;opacity:0.9;"></div></div>
+    <button onclick="toggleAI()" style="background:none;border:none;color:white;cursor:pointer;" aria-label="Fermer">✕</button>
   </div>
+  <div class="ai-langs"><button type="button" data-ai-lang="sw" onclick="setAILanguage('sw')">Kiswahili</button><button type="button" data-ai-lang="fr" onclick="setAILanguage('fr')">Français</button><button type="button" data-ai-lang="en" onclick="setAILanguage('en')">English</button></div>
   <div class="chat-messages" id="aiMessages">
-    <div class="message received"><strong>🤖 Assistant AI</strong><br>Mbote ! Je suis l'assistant intelligent de la communauté Ba Bembe. Comment puis-je vous aider ?</div>
+    <div class="message received" id="aiWelcome"></div>
   </div>
   <div class="chat-input">
-    <input type="text" id="aiInput" placeholder="Posez votre question..." onkeypress="if(event.key==='Enter')sendAIMessage()">
+    <input type="text" id="aiInput" onkeypress="if(event.key==='Enter')sendAIMessage()">
     <button class="btn btn-accent" style="width:auto;" onclick="sendAIMessage()">➤</button>
   </div>
 </div>
