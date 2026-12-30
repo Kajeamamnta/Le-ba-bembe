@@ -3,6 +3,7 @@
 // Lit les flux RSS publics : titre, court extrait et lien vers la source.
 // ============================================================
 const crypto = require('crypto');
+const ai = require('./ai');
 
 const SOURCES = [
   { name: 'Radio Okapi', url: 'https://www.radiookapi.net/feed', rdc: true },
@@ -137,6 +138,7 @@ const ANSWERS = {
     family: '🌳 Ouvrez « Arbre généalogique » pour voir les arbres. Vos informations familiales se remplissent dans « Mon profil ».',
     thanks: 'Avec plaisir ! 😊', hello: 'Bonjour ! 👋 Demandez-moi par exemple : « actualités du Sud-Kivu », « économie », « anniversaires » ou « vidéos ».',
     nothing: "Je n'ai rien trouvé. Je réponds sur les actualités, les anniversaires, les vidéos et la généalogie.",
+    limit: 'Vous avez posé beaucoup de questions. Réessayez dans une heure. 🙏', busy: 'L’IA est momentanément indisponible.',
     found: '📰 Voici ce que j’ai trouvé :'
   },
   sw: {
@@ -145,6 +147,7 @@ const ANSWERS = {
     family: '🌳 Fungua « Mti wa ukoo » kuona familia. Taarifa za familia yako unazijaza katika « Wasifu wangu ».',
     thanks: 'Karibu sana! 😊', hello: 'Jambo! 👋 Niulize kwa mfano: « habari za Sud-Kivu », « uchumi », « siku za kuzaliwa » au « video ».',
     nothing: 'Sikupata kitu. Ninajibu kuhusu habari, siku za kuzaliwa, video na ukoo.',
+    limit: 'Umeuliza maswali mengi. Jaribu tena baada ya saa moja. 🙏', busy: 'AI haipatikani kwa sasa.',
     found: '📰 Hizi ndizo nilizopata (habari ziko kwa Kifaransa):'
   },
   en: {
@@ -153,6 +156,7 @@ const ANSWERS = {
     family: '🌳 Open « Family tree » to see the trees. You fill in your family details in « My profile ».',
     thanks: 'You are welcome! 😊', hello: 'Hello! 👋 Ask me for example: « news from South Kivu », « economy », « birthdays » or « videos ».',
     nothing: 'I found nothing. I answer about news, birthdays, videos and family trees.',
+    limit: 'You have asked many questions. Please try again in an hour. 🙏', busy: 'The AI is unavailable for the moment.',
     found: '📰 Here is what I found (articles are in French):'
   }
 };
@@ -294,24 +298,42 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
     res.json({ success: true });
   });
 
-  // Assistant : répond à partir des données du site (ce n'est pas un modèle de langage),
-  // en français, swahili ou anglais
-  app.post('/api/ai/ask', authenticate, (req, res) => {
-    const q = String(req.body?.q || '').slice(0, 300).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // Assistant : une IA (voir ai.js) répond à toutes les questions. Les anniversaires et les vidéos
+  // restent traités par le site. Sans clé d'IA, ou si elle est en panne : recherche par mots-clés.
+  app.post('/api/ai/ask', authenticate, async (req, res) => {
+    const question = String(req.body?.q || '').trim().slice(0, 2000);
+    const q = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const lang = languageOf(q, req.body?.lang);
     const say = ANSWERS[lang];
-    const reply = (text, links = []) => res.json({ success: true, lang, text, links });
-    if (/anniversaire|birthday|kuzaliwa/.test(q)) {
+    const reply = (text, links = [], fromAI = false) => res.json({ success: true, lang, text, links, ai: fromAI });
+    if (!question) return reply(say.hello);
+    // Avec l'IA, seules les demandes courtes sur les données du site sont traitées ici
+    const local = !ai.enabled() || q.split(/\s+/).length <= 6;
+    if (local && (ai.enabled() ? /^(les )?(anniversaires?|birthdays?)\b|anniversaires? (du jour|aujourd)|birthdays? today|kuzaliwa leo/ : /anniversaire|birthday|kuzaliwa/).test(q)) {
       const names = birthdays();
       return reply(names.length ? say.birthdays(names.join(', ')) : say.noBirthday);
     }
-    if (/video/.test(q)) {
+    if (local && (ai.enabled() ? /^(les )?videos?( (les )?plus vues)?\W*$|videos? (les )?plus vues|most viewed videos/ : /video/).test(q)) {
       const top = topVideos().week;
       return reply(top.length ? say.videos : say.noVideo, top.map(v => ({ title: `${v.title} (${say.views(v.views)})`, url: `/?video=${v.id}` })));
     }
-    if (/genealog|famille|ancetre|arbre|family|ancestor|tree|familia|ukoo|\bbabu\b/.test(q)) return reply(say.family);
-    if (/^\s*(asante|merci|thanks?|thank you)\b/.test(q)) return reply(say.thanks);
-    if (/^\s*(bonjour|bonsoir|salut|mbote|hello|hi|hey|good (morning|evening)|jambo|hujambo|shikamoo|mambo|habari (yako|za (asubuhi|mchana|jioni)))\b/.test(q)) return reply(say.hello);
+    let notice = '';
+    if (ai.enabled()) {
+      if (!ai.allow(req.user.id)) return reply(say.limit);
+      const history = (Array.isArray(req.body?.history) ? req.body.history : []).slice(-6)
+        .filter(t => ['user', 'ai'].includes(t?.role) && typeof t.text === 'string' && t.text.trim())
+        .map(t => ({ role: t.role, text: t.text.slice(0, 2000) }));
+      while (history[0]?.role === 'ai') history.shift();
+      const headlines = ['est', 'national', 'monde'].flatMap(r => visible().filter(i => i.region === r).slice(0, 5))
+        .map(i => `- ${i.date.slice(0, 10)} ${i.title} (${i.source})`).join('\n');
+      const answer = await ai.ask({ today: localDay(), headlines, turns: [...history, { role: 'user', text: question }] });
+      if (answer) return reply(answer, [], true);
+      notice = say.busy + '\n';
+    }
+
+    if (/genealog|famille|ancetre|arbre|family|ancestor|tree|familia|ukoo|\bbabu\b/.test(q)) return reply(notice + say.family);
+    if (/^\s*(asante|merci|thanks?|thank you)\b/.test(q)) return reply(notice + say.thanks);
+    if (/^\s*(bonjour|bonsoir|salut|mbote|hello|hi|hey|good (morning|evening)|jambo|hujambo|shikamoo|mambo|habari (yako|za (asubuhi|mchana|jioni)))\b/.test(q)) return reply(notice + say.hello);
 
     const region = /kivu|katanga|tanganyika|maniema|ituri|uvira|fizi|bukavu|goma|mashariki|\beast(ern)?\b|\bl['’]est\b|\best de la\b/.test(q) ? 'est'
       : /monde|international|world|dunia/.test(q) ? 'monde' : /national|rdc|drc|congo|kinshasa|kitaifa/.test(q) ? 'national' : null;
@@ -323,8 +345,8 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
     const matching = terms.length ? found.filter(i => terms.some(t => plainText(i).includes(t))) : [];
     if (matching.length) found = matching;
     else if (!wantsNews) found = [];
-    if (!found.length) return reply(say.nothing);
-    reply(say.found, found.slice(0, 4).map(i => ({ title: `${i.title} — ${i.source}`, url: i.link })));
+    if (!found.length) return reply(notice + say.nothing);
+    reply(notice + say.found, found.slice(0, 4).map(i => ({ title: `${i.title} — ${i.source}`, url: i.link })));
   });
 
   return { start };

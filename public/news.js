@@ -137,11 +137,13 @@ function closeGreetings() {
 
 // ---------- Langue de l'assistant : français au départ, puis celle des questions ----------
 const AI_TEXT = {
-  sw: { title: '🤖 Msaidizi wa Ba Bembe', status: 'Anapatikana kila wakati', ask: 'Uliza swali lako...', name: '🤖 Msaidizi', welcome: 'Jambo! 👋 Mimi ni msaidizi wa jumuiya ya Ba Bembe. Nikusaidie nini? Unaweza kuniuliza kwa Kiswahili, Kifaransa au Kiingereza.' },
-  fr: { title: '🤖 Assistant Ba Bembe', status: 'Toujours disponible', ask: 'Posez votre question...', name: '🤖 Assistant', welcome: "Bonjour ! 👋 Je suis l'assistant de la communauté Ba Bembe. Comment puis-je vous aider ? Écrivez en français, en swahili ou en anglais." },
-  en: { title: '🤖 Ba Bembe Assistant', status: 'Always available', ask: 'Ask your question...', name: '🤖 Assistant', welcome: 'Hello! 👋 I am the Ba Bembe community assistant. How can I help you?' }
+  sw: { title: '🤖 Msaidizi wa Ba Bembe', status: 'Anapatikana kila wakati', ask: 'Uliza swali lako...', name: '🤖 Msaidizi', welcome: 'Jambo! 👋 Mimi ni msaidizi wa jumuiya ya Ba Bembe. Nikusaidie nini? Niulize swali lolote. Usiandike siri au taarifa binafsi.' },
+  fr: { title: '🤖 Assistant Ba Bembe', status: 'Toujours disponible', ask: 'Posez votre question...', name: '🤖 Assistant', welcome: "Bonjour ! 👋 Je suis l'assistant de la communauté Ba Bembe. Comment puis-je vous aider ? Posez-moi toute question. N'écrivez pas d'informations privées." },
+  en: { title: '🤖 Ba Bembe Assistant', status: 'Always available', ask: 'Ask your question...', name: '🤖 Assistant', welcome: 'Hello! 👋 I am the Ba Bembe community assistant. How can I help you? Please do not write private information.' }
 };
 let aiLanguage = 'fr';
+let aiHistory = []; // derniers échanges avec l'IA, pour suivre la conversation
+let aiOwner = null;
 function setAILanguage(lang) {
   aiLanguage = AI_TEXT[lang] ? lang : 'fr';
   const text = AI_TEXT[aiLanguage];
@@ -158,12 +160,17 @@ async function sendAIMessage() {
   const box = $n('aiMessages');
   box.insertAdjacentHTML('beforeend', `<div class="message sent">${esc(q)}</div>`);
   input.value = '';
+  if (aiOwner !== token) { aiOwner = token; aiHistory = []; } // autre compte : nouvelle conversation
+  box.insertAdjacentHTML('beforeend', '<div class="message received" id="aiPending">…</div>');
+  box.scrollTop = box.scrollHeight;
   let html;
   try {
-    const r = await apiCall('POST', '/api/ai/ask', { q, lang: aiLanguage });
+    const r = await apiCall('POST', '/api/ai/ask', { q, lang: aiLanguage, history: aiHistory });
+    if (r.ai) aiHistory = [...aiHistory, { role: 'user', text: q }, { role: 'ai', text: r.text.slice(0, 2000) }].slice(-6);
     if (r.lang !== aiLanguage) setAILanguage(r.lang); // on continue dans la langue de la question
-    html = esc(r.text) + r.links.map(l => `<br>• <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join('');
+    html = `<span style="white-space:pre-wrap">${esc(r.text)}</span>` + r.links.map(l => `<br>• <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join('');
   } catch (e) { html = '❌ ' + esc(e.message); }
+  $n('aiPending')?.remove();
   box.insertAdjacentHTML('beforeend', `<div class="message received"><strong>${AI_TEXT[aiLanguage].name}</strong><br>${html}</div>`);
   box.scrollTop = box.scrollHeight;
 }

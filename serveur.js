@@ -179,7 +179,7 @@ const requireAdmin = (req, res, next) => {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, videoStorage: cloudReady, videoStorageProblem: cloudProblem, news: (db.news?.status || []).map(s => ({ source: s.name, articles: s.count, error: s.error })) });
+  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, assistantIA: require('./ai').enabled(), videoStorage: cloudReady, videoStorageProblem: cloudProblem, news: (db.news?.status || []).map(s => ({ source: s.name, articles: s.count, error: s.error })) });
 });
 
 // Ce numéro sert-il déjà à un autre membre ?
