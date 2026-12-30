@@ -83,6 +83,11 @@ L'envoi de photos n'est pas encore configuré.|Kutuma picha bado hakujasanidiwa.
 Galerie|Picha|Gallery
 Mon compte|Akaunti yangu|My account
 Mon profil|Wasifu wangu|My profile
+Prendre une photo|Piga picha|Take a photo
+Retirer la photo|Ondoa picha|Remove photo
+Retirer votre photo de profil ?|Unataka kuondoa picha yako ya wasifu?|Remove your profile photo?
+Photo enregistrée|Picha imehifadhiwa|Photo saved
+Cette image ne peut pas être lue|Picha hii haiwezi kusomeka|This image cannot be read
 Se déconnecter|Ondoka|Sign out
 Voulez-vous vous déconnecter ?|Unataka kuondoka?|Do you want to sign out?
 Contact|Mawasiliano|Contact

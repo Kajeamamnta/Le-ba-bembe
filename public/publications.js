@@ -46,7 +46,7 @@ function pubCard(item, kind) {
   return `
     <article class="pub-card" data-kind="${kind}" data-id="${esc(item.id)}">
       <div class="pub-head">
-        <div class="user-avatar" data-no-i18n>${esc((item.author || '?')[0].toUpperCase())}</div>
+        <div class="user-avatar" data-no-i18n>${avatarHTML(item.avatar, item.author)}</div>
         <div class="pub-who"><strong data-no-i18n>${esc(item.author)}</strong><small>${ago(itemDate(item).toISOString())}${item.visibility === 'private' ? ' • 🔒' : ''}</small></div>
         ${manage}
       </div>
@@ -135,6 +135,59 @@ async function shrinkPhoto(file) {
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
     return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file;
   } catch { return file; }
+}
+
+// ---------- Photo de profil ----------
+// Carré centré de 512 px, comme une photo de profil
+async function squarePhoto(file) {
+  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const side = Math.min(image.width, image.height);
+  const canvas = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+  canvas.getContext('2d').drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 512, 512);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+  return new File([blob], 'profil.jpg', { type: 'image/jpeg' });
+}
+
+// Affiche la nouvelle photo partout
+function showMyPhoto(url) {
+  currentUser.photoUrl = url;
+  const me = users.find(u => u.id === currentUser.id);
+  if (me) me.photoUrl = url;
+  $v('userAvatar').innerHTML = avatarHTML(url, currentUser.name);
+  $v('profAvatar').innerHTML = avatarHTML(url, currentUser.name);
+  $v('profPhotoRemove').classList.toggle('hidden', !url);
+  loadMembers();
+}
+
+async function changeProfilePhoto(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  const status = $v('profPhotoStatus');
+  try {
+    status.textContent = 'Préparation...';
+    let square;
+    try { square = await squarePhoto(file); } catch { throw new Error('Cette image ne peut pas être lue'); }
+    const { uploadUrl, fields } = await apiCall('POST', '/api/me/photo/sign');
+    const form = new FormData();
+    Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+    form.append('file', square);
+    const uploaded = await sendToCloud(uploadUrl, form, p => { status.textContent = `Envoi : ${p} % (gardez la page ouverte)`; });
+    const { photoUrl } = await apiCall('PUT', '/api/me/photo', { publicId: uploaded.public_id });
+    showMyPhoto(photoUrl);
+    status.textContent = '✅ Photo enregistrée';
+    loadPublications();
+  } catch (e) { status.textContent = '❌ ' + e.message; }
+}
+
+async function removeProfilePhoto() {
+  if (!confirm('Retirer votre photo de profil ?')) return;
+  try {
+    await apiCall('DELETE', '/api/me/photo');
+    showMyPhoto('');
+    $v('profPhotoStatus').textContent = '';
+    loadPublications();
+  } catch (e) { alert('❌ ' + e.message); }
 }
 
 async function addPhotos(input) {

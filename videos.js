@@ -23,6 +23,7 @@ module.exports = function videoRoutes(app, { db, saveDB, authenticate, isCloudRe
   const view = (v, u) => ({
     id: v.id, title: v.title, url: v.url, duration: v.duration, visibility: v.visibility, createdAt: v.createdAt,
     author: nameOf(v.ownerId),
+    avatar: db.users.find(x => x.id === v.ownerId)?.photoUrl || '',
     mine: v.ownerId === u.id,
     canDelete: v.ownerId === u.id || u.role === 'admin',
     views: v.views || 0,

@@ -22,7 +22,7 @@ module.exports = function publicationRoutes(app, { db, saveDB, authenticate, isC
 
   const view = (p, u) => ({
     id: p.id, text: p.text, photos: p.photos.map(x => x.url), visibility: p.visibility, createdAt: p.createdAt,
-    author: nameOf(p.ownerId), mine: p.ownerId === u.id, canDelete: p.ownerId === u.id || u.role === 'admin',
+    author: nameOf(p.ownerId), avatar: db.users.find(x => x.id === p.ownerId)?.photoUrl || '', mine: p.ownerId === u.id, canDelete: p.ownerId === u.id || u.role === 'admin',
     likes: p.likes.length, liked: p.likes.includes(u.id),
     comments: p.comments.map(c => ({
       id: c.id, text: c.text, author: nameOf(c.userId), createdAt: c.createdAt,
@@ -36,6 +36,45 @@ module.exports = function publicationRoutes(app, { db, saveDB, authenticate, isC
     next();
   };
   const send = (req, res) => { saveDB(); res.json({ success: true, publication: view(req.publication, req.user) }); };
+
+  // ---------- Photo de profil ----------
+  const avatarPrefix = u => `babembe/avatars/${u.id}/`;
+  const photoOff = res => res.status(503).json({ success: false, message: "L'envoi de photos n'est pas encore configuré." });
+  // L'ancienne image est effacée du Cloud ; si cela échoue, le profil est quand même mis à jour
+  const forget = publicId => publicId && cloud.destroy('image', publicId).catch(e => console.error('Ancienne photo :', e.message));
+
+  app.post('/api/me/photo/sign', authenticate, (req, res) => {
+    if (!isCloudReady()) return photoOff(res);
+    const fields = cloud.signed({ public_id: avatarPrefix(req.user) + crypto.randomUUID(), allowed_formats: 'jpg,jpeg,png,webp' });
+    res.json({ success: true, uploadUrl: `${cloud.API}/image/upload`, fields });
+  });
+
+  app.put('/api/me/photo', authenticate, async (req, res) => {
+    if (!isCloudReady()) return photoOff(res);
+    const publicId = text(req.body?.publicId, 200);
+    if (!publicId.startsWith(avatarPrefix(req.user)) || !/^[\w-]+(\/[\w-]+)+$/.test(publicId)) return res.status(400).json({ success: false, message: 'Photo invalide' });
+    try {
+      const info = await cloud.resource('image', 'upload', publicId);
+      if (!info || info.bytes > MAX_PHOTO_BYTES) return res.status(400).json({ success: false, message: 'Photo invalide' });
+      const old = req.user.photoId;
+      Object.assign(req.user, { photoId: publicId, photoUrl: info.secure_url });
+      saveDB();
+      if (old !== publicId) await forget(old);
+      res.json({ success: true, photoUrl: info.secure_url });
+    } catch (e) {
+      console.error('Photo de profil :', e.message);
+      res.status(502).json({ success: false, message: 'Le Cloud ne répond pas. Réessayez.' });
+    }
+  });
+
+  app.delete('/api/me/photo', authenticate, async (req, res) => {
+    const old = req.user.photoId;
+    delete req.user.photoId;
+    delete req.user.photoUrl;
+    saveDB();
+    await forget(old);
+    res.json({ success: true });
+  });
 
   app.get('/api/publications', authenticate, (req, res) => {
     const publications = all().filter(p => canSee(p, req.user)).map(p => view(p, req.user))

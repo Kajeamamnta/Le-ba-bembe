@@ -609,6 +609,14 @@
   .pub-card .video-comment-form input { flex: 1; min-width: 0; }
   .pub-card .video-comment-form button { flex: 0 0 auto; }
   .pub-empty { margin-bottom: 18px; }
+
+  /* Photo de profil */
+  .user-avatar, .feed-avatar { overflow: hidden; }
+  .user-avatar img, .feed-avatar img, #profAvatar img { width: 100%; height: 100%; object-fit: cover; }
+  .profile-photo { text-align: center; margin-bottom: 18px; }
+  #profAvatar { width: 110px; height: 110px; margin: 0 auto 12px; border-radius: 50%; overflow: hidden; background: var(--grad); color: #fff; font-size: 2.6rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .member-photo { overflow: hidden; }
+  .member-photo img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; }
 </style>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
 </head>
@@ -980,6 +988,15 @@
       <h2 style="color:var(--primary);">👤 Mon profil</h2>
       <button class="btn btn-secondary" onclick="closeProfile()" aria-label="Fermer">✕</button>
     </div>
+    <div class="profile-photo">
+      <div id="profAvatar" data-no-i18n></div>
+      <div class="composer-tools">
+        <label>📷<span>Prendre une photo</span><input type="file" accept="image/*" capture="user" onchange="changeProfilePhoto(this)" hidden></label>
+        <label>🖼️<span>Galerie</span><input type="file" accept="image/*" onchange="changeProfilePhoto(this)" hidden></label>
+      </div>
+      <button type="button" id="profPhotoRemove" class="video-action hidden" onclick="removeProfilePhoto()">🗑️ Retirer la photo</button>
+      <p id="profPhotoStatus" role="status"></p>
+    </div>
     <form onsubmit="saveProfile(event)">
       <div class="form-group"><label>Nom</label><input type="text" id="profLastName" maxlength="100"></div>
       <div class="form-group"><label>Postnom</label><input type="text" id="profMiddleName" maxlength="100"></div>
@@ -1171,6 +1188,8 @@ let socket = null;
 function esc(t) {
   return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+// Photo de profil du membre, sinon la première lettre de son nom
+const avatarHTML = (url, name) => (url ? `<img src="${esc(url)}" alt="">` : esc((name || '?').charAt(0).toUpperCase()));
 const withName = u => ({ ...u, name: [u.firstName, u.middleName, u.lastName].filter(Boolean).join(' ') });
 
 function togglePassword(id, btn) {
@@ -1265,7 +1284,7 @@ function enterSite() {
   document.getElementById('authScreen').style.display = 'none';
   document.getElementById('mainSite').classList.remove('hidden');
   document.getElementById('welcomeUser').textContent = `👋 Bienvenue, ${currentUser.name}`;
-  document.getElementById('userAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  document.getElementById('userAvatar').innerHTML = avatarHTML(currentUser.photoUrl, currentUser.name);
   if (currentUser.role === 'admin') document.getElementById('adminNav').classList.remove('hidden');
   loadMembers();
   loadUsersTable();
@@ -1283,6 +1302,9 @@ const PROFILE_FIELDS = { profLastName: 'lastName', profMiddleName: 'middleName',
 const FAMILY_PROFILE = ['profAncestor', 'profFather', 'profMother', 'profSex'];
 
 function openProfile() {
+  document.getElementById('profAvatar').innerHTML = avatarHTML(currentUser.photoUrl, currentUser.name);
+  document.getElementById('profPhotoRemove').classList.toggle('hidden', !currentUser.photoUrl);
+  document.getElementById('profPhotoStatus').textContent = '';
   for (const [id, key] of Object.entries(PROFILE_FIELDS)) document.getElementById(id).value = currentUser[key] || '';
   FAMILY_PROFILE.forEach(id => { document.getElementById(id).disabled = currentUser.role !== 'admin' && Boolean(currentUser[PROFILE_FIELDS[id]]); });
   for (const who of ['Father', 'Mother']) {
@@ -1315,7 +1337,7 @@ async function saveProfile(event) {
     currentUser = withName((await apiCall('PUT', `/api/users/${encodeURIComponent(currentUser.id)}`, body)).user);
     users = users.map(u => (u.id === currentUser.id ? currentUser : u));
     document.getElementById('welcomeUser').textContent = `👋 Bienvenue, ${currentUser.name}`;
-    document.getElementById('userAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+    document.getElementById('userAvatar').innerHTML = avatarHTML(currentUser.photoUrl, currentUser.name);
     loadMembers();
     loadUsersTable();
     closeProfile();
@@ -1376,7 +1398,7 @@ function loadMembers() {
   const grid = document.getElementById('membersGrid');
   grid.innerHTML = users.map(u => `
     <div class="card">
-      <div class="card-image" style="background:linear-gradient(135deg, var(--primary), var(--secondary));">${esc(u.name.charAt(0).toUpperCase())}</div>
+      <div class="card-image member-photo" style="background:linear-gradient(135deg, var(--primary), var(--secondary));">${avatarHTML(u.photoUrl, u.name)}</div>
       <div class="card-content">
         <h3>${esc(u.name)} ${u.role === 'admin' ? '<span class="admin-badge">Admin</span>' : ''}</h3>
         <p>📍 ${esc(u.location || 'Non spécifié')}</p>
