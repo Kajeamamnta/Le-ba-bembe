@@ -191,7 +191,7 @@ async function saveVideoSettings() {
 function openSharedVideo() {
   const id = new URLSearchParams(location.search).get('video');
   if (!id) return;
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(history.state, '', location.pathname);
   openFeed(id);
 }
 

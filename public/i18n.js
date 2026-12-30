@@ -58,6 +58,8 @@ Vidéos|Video|Videos
 Galerie|Picha|Gallery
 Mon compte|Akaunti yangu|My account
 Mon profil|Wasifu wangu|My profile
+Se déconnecter|Ondoka|Sign out
+Voulez-vous vous déconnecter ?|Unataka kuondoka?|Do you want to sign out?
 Contact|Mawasiliano|Contact
 Administration|Utawala|Administration
 Paramètres|Mipangilio|Settings

@@ -573,6 +573,8 @@
   .ai-langs button { flex: 1; border: 2px solid rgba(100,130,190,0.35); background: transparent; color: var(--dark); border-radius: 999px; padding: 5px; font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
   .ai-langs button.active { background: var(--grad); border-color: transparent; color: #fff; }
   #aiMessages a { color: inherit; overflow-wrap: anywhere; }
+  #authScreen.restoring > * { display: none; }
+  #authScreen.restoring::after { content: 'Le Ba Bembe…'; color: #fff; font-size: 1.4rem; font-weight: 700; }
 </style>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
 </head>
@@ -673,6 +675,7 @@
     </details>
     <details><summary>👤 Mon compte</summary>
       <a onclick="toggleMenu(false); openProfile()">👤 Mon profil</a>
+      <a onclick="logout()">🚪 Se déconnecter</a>
     </details>
     <details><summary>⚙️ Paramètres</summary>
       <p class="setting-label">Thème</p>
@@ -1141,6 +1144,7 @@ async function authenticate(url, body) {
   try {
     const data = await api(url, body);
     token = data.token;
+    session.set(token);
     currentUser = withName(data.user);
     users = (await api('/api/users')).users.map(withName);
     enterSite();
@@ -1214,6 +1218,7 @@ function enterSite() {
   if (currentUser.role === 'admin') document.getElementById('adminNav').classList.remove('hidden');
   loadMembers();
   loadUsersTable();
+  startNavigation();
   openSharedVideo();
   loadNews();
   loadCommunity();
@@ -1278,7 +1283,8 @@ function toggleMenu(open) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMenu(false); });
 
-function showSection(sectionId, linkElement) {
+function showSection(sectionId, linkElement, fromHistory) {
+  if (!fromHistory) rememberSection(sectionId);
   document.querySelectorAll('section[id^="section-"]').forEach(s => s.classList.add('hidden'));
   document.getElementById(`section-${sectionId}`).classList.remove('hidden');
   toggleMenu(false);
@@ -1392,5 +1398,6 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 <script src="/feed.js"></script>
 <script src="/calls.js"></script>
 <script src="/i18n.js"></script>
+<script src="/nav.js"></script>
 </body>
 </html>

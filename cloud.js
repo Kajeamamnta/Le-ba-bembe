@@ -29,6 +29,9 @@ const API = `https://api.cloudinary.com/v1_1/${cloudName}`;
 const BACKUP_ID = 'babembe/backup/database.json';
 
 // Signature demandée par Cloudinary : paramètres triés + secret, en SHA-1
+// Clé stable dérivée du secret Cloudinary : les sessions survivent aux redémarrages du serveur
+const deriveKey = label => (enabled ? crypto.createHmac('sha256', apiSecret).update(label).digest('hex') : '');
+
 function signed(params) {
   const all = { ...params, timestamp: Math.floor(Date.now() / 1000) };
   const toSign = Object.keys(all).sort().map(k => `${k}=${all[k]}`).join('&');
@@ -70,4 +73,4 @@ async function uploadBackup(text) {
   if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
 }
 
-module.exports = { enabled, API, signed, resource, downloadUrl, destroyVideo, restoreBackup, uploadBackup };
+module.exports = { enabled, API, deriveKey, signed, resource, downloadUrl, destroyVideo, restoreBackup, uploadBackup };

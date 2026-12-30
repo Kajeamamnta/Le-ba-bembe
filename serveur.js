@@ -37,8 +37,9 @@ const UPLOAD_DIR = path.join(__dirname, 'uploads');
 
 // Clé secrète : variable d'environnement, sinon générée une fois et conservée
 const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
-if (!process.env.JWT_SECRET && !fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'));
-const JWT_SECRET = process.env.JWT_SECRET || fs.readFileSync(SECRET_FILE, 'utf8').trim();
+const STABLE_SECRET = process.env.JWT_SECRET || cloud.deriveKey('sessions-le-ba-bembe');
+if (!STABLE_SECRET && !fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'));
+const JWT_SECRET = STABLE_SECRET || fs.readFileSync(SECRET_FILE, 'utf8').trim();
 const { normalizePhone } = require('./phone');
 const publicUser = u => ({ ...u, password: undefined });
 // En vie / décédé pour le père et la mère ; la date n'est gardée que si décédé
@@ -210,7 +211,7 @@ app.post('/api/auth/register', (req, res) => {
   syncUser(newUser);
   saveDB();
 
-  const token = jwt.sign({ id: newUser.id }, JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ id: newUser.id }, JWT_SECRET, { expiresIn: '30d' });
   res.json({ success: true, token, user: publicUser(newUser) });
 });
 
@@ -225,7 +226,7 @@ app.post('/api/auth/login', (req, res) => {
   if (!user) return res.status(401).json({ success: false, message: 'Identifiant ou mot de passe incorrect' });
   if (!user.isActive) return res.status(403).json({ success: false, message: 'Compte désactivé' });
 
-  const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: '30d' });
   res.json({ success: true, token, user: publicUser(user) });
 });
 
