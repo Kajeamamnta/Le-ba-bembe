@@ -626,6 +626,46 @@
   .card[data-card] p { white-space: pre-line; overflow-wrap: anywhere; }
   .card[data-card] h3 { overflow-wrap: anywhere; }
   #cardPreview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; margin-bottom: 12px; }
+
+  /* ---------- Ordinateur et tablette ---------- */
+  #aside, #myHeader, .wide-publish { display: none; }
+  @media (min-width: 768px) and (min-height: 500px) {
+    #mainSite { margin-left: 230px; }
+    #drawer, #drawer.open { width: 230px; transform: none; visibility: visible; z-index: 900; box-shadow: 2px 0 12px rgba(20,40,120,0.12); transition: none; }
+    #drawerShade, .app-menu, .drawer-head button, .bottom-nav { display: none !important; }
+    .wide-publish { display: block; width: calc(100% - 28px); margin: 12px 14px; }
+    footer { padding-bottom: 30px; }
+    .chat-toggle { bottom: 20px; }
+    .ai-fab { bottom: 90px; }
+    .play-fab { bottom: 157px; }
+    body.on-home .play-fab, body.on-videos .play-fab { bottom: 20px; }
+    .chat-widget { bottom: 20px; height: min(500px, calc(100vh - 100px)); }
+    #myHeader { display: block; background: var(--light); box-shadow: var(--raised-sm); border-radius: 22px; overflow: hidden; margin-bottom: 20px; max-width: 700px; }
+    #myHeader.off { display: none; }
+    #myHeader > strong, #myHeader > small, #myHeader > p { display: block; margin: 0 20px; }
+    #myHeader > strong { font-size: 1.3rem; }
+    #myHeader > p { margin: 8px 20px 16px; }
+    .my-banner { height: 120px; background: var(--grad); }
+    .my-row { display: flex; justify-content: space-between; align-items: flex-end; margin: -55px 20px 8px; }
+    #myHeaderPhoto { width: 110px; height: 110px; border-radius: 50%; border: 5px solid var(--light); background: var(--grad); color: #fff; font-size: 2.4rem; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #myHeaderPhoto img { width: 100%; height: 100%; object-fit: cover; }
+  }
+  @media (min-width: 1100px) and (min-height: 500px) {
+    #mainSite { margin-left: 250px; margin-right: 320px; }
+    #drawer, #drawer.open { width: 250px; }
+    #aside { display: block; position: fixed; top: 0; bottom: 0; right: 0; width: 320px; overflow-y: auto; padding: 16px; z-index: 900; background: var(--light); box-shadow: -2px 0 12px rgba(20,40,120,0.12); }
+    .chat-toggle, .ai-fab, .play-fab, .chat-widget { right: 340px; }
+    .aside-search input { width: 100%; border: none; border-radius: 999px; padding: 12px 18px; font: inherit; background: var(--light); color: var(--dark); box-shadow: var(--inset); margin-bottom: 16px; }
+    .aside-box { border-radius: 20px; box-shadow: var(--raised-sm); padding: 14px; margin-bottom: 16px; }
+    .aside-box h3 { font-size: 1rem; margin-bottom: 10px; }
+    .aside-box > button { background: none; border: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; padding: 6px 0 0; }
+    .aside-person { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .aside-person .user-avatar { flex-shrink: 0; }
+    .aside-person div:last-child { min-width: 0; overflow-wrap: anywhere; }
+    .aside-person small, .aside-news small { display: block; opacity: 0.7; }
+    .aside-news { display: block; margin-bottom: 10px; text-decoration: none; color: var(--dark); overflow-wrap: anywhere; }
+    .aside-news strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.9rem; }
+  }
 </style>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
 </head>
@@ -739,8 +779,15 @@
       <a href="tel:+243000000000">📞 +243 000 000 000</a>
       <a href="mailto:contact@babembe.com">✉️ contact@babembe.com</a>
     </details>
+    <button type="button" class="btn btn-primary wide-publish" onclick="writePublication()">✍️ Publier</button>
     <div id="adminNav" class="hidden"><a onclick="toggleMenu(false); openAdmin()">⚙️ Administration</a></div>
   </nav>
+
+  <aside id="aside" aria-label="Membres et actualités">
+    <form class="aside-search" onsubmit="searchFromAside(event)"><input type="search" id="asideSearch" placeholder="🔍 Rechercher un membre" aria-label="Rechercher un membre"></form>
+    <div class="aside-box"><h3>Membres</h3><div id="asideMembers"></div><button type="button" onclick="showSection('members')">Voir tout</button></div>
+    <div class="aside-box"><h3>Actualités</h3><div id="asideNews"></div><button type="button" onclick="showSection('news')">Voir tout</button></div>
+  </aside>
 
   <div class="bottom-nav">
     <button data-nav="home" class="active" onclick="showSection('home')"><span>🏠</span>Accueil</button>
@@ -857,6 +904,13 @@
   <section id="section-videos" class="hidden">
     <div class="container">
       <h2 class="section-title" id="videoHeading">📝 Mes Publications</h2>
+      <div id="myHeader">
+        <div class="my-banner"></div>
+        <div class="my-row"><div id="myHeaderPhoto" data-no-i18n></div><button type="button" class="btn btn-secondary" onclick="openProfile()">Modifier mon profil</button></div>
+        <strong id="myHeaderName" data-no-i18n></strong>
+        <small id="myHeaderPlace" data-no-i18n></small>
+        <p><b id="myHeaderPosts">0</b> <span>Publications</span> · <b id="myHeaderVideos">0</b> <span>Vidéos</span></p>
+      </div>
       <p id="videoNotReady" class="family-form hidden">⏳ Le stockage des vidéos n'est pas encore activé. Contactez l'administrateur.</p>
       <div class="admin-tabs">
         <button class="admin-tab video-tab active" data-tab="posts" onclick="showVideoTab('posts', this)">📁 Mes publications</button>
@@ -1325,6 +1379,7 @@ function enterSite() {
   loadCommunity();
   loadGreetings();
   loadContent();
+  openWideMenu();
   loadPublications();
   openSharedPost();
 }
@@ -1439,6 +1494,7 @@ function loadMembers() {
       </div>
     </div>
   `).join('');
+  window.renderAside?.();
 }
 
 function filterMembers() {
@@ -1505,6 +1561,7 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 <script src="/videos.js"></script>
 <script src="/publications.js"></script>
 <script src="/content.js"></script>
+<script src="/wide.js"></script>
 <script src="/camera.js"></script>
 <script src="/news.js"></script>
 <script src="/feed.js"></script>

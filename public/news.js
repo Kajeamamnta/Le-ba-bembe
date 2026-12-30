@@ -26,6 +26,7 @@ function renderNews() {
   const list = newsState.items.filter(i => i.region === newsState.region && (!newsState.topic || i.topic === newsState.topic));
   $n('newsList').innerHTML = list.length ? list.slice(0, 30).map(newsItem).join('') : '<p>Aucun article pour ce choix pour le moment.</p>';
   renderUne(newsState.items);
+  window.renderAside?.();
   // Accueil : l'est d'abord, puis le reste
   const home = [...newsState.items.filter(i => i.region === 'est').slice(0, 2), ...newsState.items.filter(i => i.region === 'national').slice(0, 2), ...newsState.items.filter(i => i.region === 'monde').slice(0, 1)];
   $n('homeNews').innerHTML = home.length ? home.map(newsItem).join('') : '<p>Les actualités seront bientôt disponibles.</p>';

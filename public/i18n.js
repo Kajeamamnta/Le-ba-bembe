@@ -83,6 +83,12 @@ L'envoi de photos n'est pas encore configuré.|Kutuma picha bado hakujasanidiwa.
 Galerie|Picha|Gallery
 Mon compte|Akaunti yangu|My account
 Mon profil|Wasifu wangu|My profile
+🔍 Rechercher un membre|🔍 Tafuta mwanachama|🔍 Search a member
+Rechercher un membre|Tafuta mwanachama|Search a member
+Voir tout|Ona yote|See all
+Modifier mon profil|Hariri wasifu wangu|Edit my profile
+Aucun autre membre pour le moment.|Hakuna mwanachama mwingine kwa sasa.|No other member yet.
+Membres et actualités|Wanachama na habari|Members and news
 Modifier la rubrique|Hariri sehemu|Edit section
 Texte|Maandishi|Text
 Changer l'image|Badilisha picha|Change image

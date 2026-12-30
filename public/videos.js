@@ -33,6 +33,7 @@ function showVideoTab(tab, btn) {
 
 // La page sert aux textes et photos (« Mes Publications ») et aux vidéos
 function setVideoTitle() {
+  window.renderMyHeader?.();
   const posts = videoState.tab === 'posts';
   $v('videoHeading').textContent = posts ? '📝 Mes Publications' : '🎬 Vidéos';
   if (!$v('section-videos').classList.contains('hidden')) $v('appTitle').textContent = posts ? 'Mes Publications' : 'Vidéos';
@@ -74,6 +75,7 @@ function videoDetails(v, minutes) {
 }
 
 function renderVideos() {
+  window.renderMyHeader?.();
   const { list, tab, only } = videoState;
   const shown = only ? list.filter(v => v.id === only)
     : tab === 'mine' || tab === 'settings' ? list.filter(v => v.mine)
