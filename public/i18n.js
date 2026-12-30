@@ -102,6 +102,7 @@ Retirer votre photo de profil ?|Unataka kuondoa picha yako ya wasifu?|Remove you
 Photo enregistrée|Picha imehifadhiwa|Photo saved
 Cette image ne peut pas être lue|Picha hii haiwezi kusomeka|This image cannot be read
 Se déconnecter|Ondoka|Sign out
+Déconnexion|Ondoka|Sign out
 Voulez-vous vous déconnecter ?|Unataka kuondoka?|Do you want to sign out?
 Contact|Mawasiliano|Contact
 Administration|Utawala|Administration
