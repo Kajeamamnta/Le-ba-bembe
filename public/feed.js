@@ -17,7 +17,7 @@ async function openFeed(startId) {
   if (!token) return;
   const box = $v('feed');
   if (box.classList.contains('open')) return;
-  document.querySelectorAll('#videoList video').forEach(v => v.pause());
+  document.querySelectorAll('#videoList video, #homePubs video').forEach(v => v.pause());
   $v('chatWidget').classList.remove('active');
   $v('aiWidget').classList.remove('active');
   box.classList.add('open');

@@ -2,7 +2,7 @@
 // 🎬 Espace vidéos (interface)
 // Utilise api/esc/token définis dans index.html
 // ============================================================
-const videoState = { list: [], tab: 'all', ready: false, maxMb: 100, maxSeconds: 1800, settings: { defaultVisibility: 'public' }, only: null };
+const videoState = { list: [], tab: 'mine', ready: false, maxMb: 100, maxSeconds: 1800, settings: { defaultVisibility: 'public' }, only: null };
 const $v = id => document.getElementById(id);
 
 async function loadVideos() {
@@ -25,7 +25,8 @@ function showVideoTab(tab, btn) {
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
   $v('videoSettingsBox').classList.toggle('hidden', tab !== 'settings');
-  $v('videoUploadBox').classList.toggle('hidden', tab !== 'all' && tab !== 'mine');
+  $v('videoUploadBox').classList.add('hidden');
+  $v('composer').classList.toggle('hidden', tab !== 'all' && tab !== 'mine');
   renderVideos();
 }
 
@@ -69,7 +70,12 @@ function renderVideos() {
     : tab === 'mine' || tab === 'settings' ? list.filter(v => v.mine)
     : tab === 'saved' ? list.filter(v => v.saved)
     : list;
-  $v('videoList').innerHTML = shown.length ? shown.map(videoCard).join('') : '<p>Aucune vidéo pour le moment.</p>';
+  // Textes et photos rejoignent les vidéos, du plus récent au plus ancien
+  const posts = only || tab === 'saved' ? [] : tab === 'all' ? pubState.list : pubState.list.filter(p => p.mine);
+  const cards = [...shown.map(v => [v.lastActivity, videoCard(v)]), ...posts.map(p => [p.createdAt, pubCard(p, 'post')])]
+    .sort((a, b) => new Date(b[0]) - new Date(a[0]));
+  $v('videoList').innerHTML = cards.length ? cards.map(c => c[1]).join('') : '<p>Aucune publication pour le moment.</p>';
+  renderHomePubs();
 }
 
 // Met à jour une seule carte sans arrêter la lecture

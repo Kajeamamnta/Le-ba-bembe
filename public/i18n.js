@@ -55,6 +55,31 @@ Membres|Wanachama|Members
 Actualités et médias|Habari na picha|News and media
 Actualités|Habari|News
 Vidéos|Video|Videos
+Mes Publications|Machapisho yangu|My Posts
+Mes publications|Machapisho yangu|My posts
+Publications|Machapisho|Posts
+Quoi de neuf ?|Kuna habari gani?|What's new?
+Quoi de neuf ? Publiez un texte, une photo ou une vidéo|Kuna habari gani? Chapisha maandishi, picha au video|What's new? Post text, a photo or a video
+Texte de la publication|Maandishi ya chapisho|Post text
+Appareil photo|Kamera|Camera
+Photos|Picha|Photos
+Vidéo|Video|Video
+Publier la vidéo|Chapisha video|Publish video
+Commenter|Toa maoni|Comment
+Partager|Shiriki|Share
+Voir plus|Ona zaidi|See more
+Modifier le texte :|Badilisha maandishi:|Edit the text:
+Photo choisie|Picha uliyochagua|Chosen photo
+Aucune publication pour le moment.|Hakuna chapisho kwa sasa.|No post yet.
+Aucune publication pour le moment. Soyez le premier à publier !|Hakuna chapisho kwa sasa. Kuwa wa kwanza kuchapisha!|No post yet. Be the first to post!
+Supprimer cette publication ? Cette action est définitive.|Futa chapisho hili? Huwezi kurudisha.|Delete this post? This cannot be undone.
+4 photos au maximum par publication.|Picha 4 tu kwa kila chapisho.|Maximum 4 photos per post.
+Écrivez un texte ou ajoutez une photo|Andika maandishi au ongeza picha|Write a text or add a photo
+Publié. Visible sur l’accueil.|Imechapishwa. Inaonekana kwenye mwanzo.|Published. Visible on the home page.
+Cette publication n’est plus disponible.|Chapisho hili halipatikani tena.|This post is no longer available.
+Publication non trouvée|Chapisho halikupatikana|Post not found
+Photo invalide|Picha si sahihi|Invalid photo
+L'envoi de photos n'est pas encore configuré.|Kutuma picha bado hakujasanidiwa.|Photo upload is not set up yet.
 Galerie|Picha|Gallery
 Mon compte|Akaunti yangu|My account
 Mon profil|Wasifu wangu|My profile
@@ -382,6 +407,7 @@ const DICT = new Map(WORDS.trim().split('\n').map(line => line.split('|')).map((
 
 // Textes qui contiennent un nom ou un nombre : [modèle, swahili, anglais]
 const PATTERNS = [
+  [/^Envoi de la photo (\d+) : (\d+) %$/, 'Inatuma picha $1: $2 %', 'Uploading photo $1: $2 %'],
   [/^(.+) • Lire l'article →$/, '$1 • Soma habari →', '$1 • Read article →'],
   [/^il y a (\d+) (min|h|j) • (.+)$/, (m, n, unit, source) => `${{ min: 'dakika', h: 'saa', j: 'siku' }[unit]} ${n} zilizopita • ${source}`, (m, n, unit, source) => `${n} ${{ min: 'min', h: 'h', j: 'd' }[unit]} ago • ${source}`],
   [/^© 2026 Le Ba Bembe - Tous droits réservés.*$/, '© 2026 Le Ba Bembe - Haki zote zimehifadhiwa | Imetengenezwa kwa ❤️ kwa jumuiya yetu', '© 2026 Le Ba Bembe - All rights reserved | Made with ❤️ for our community'],
@@ -440,7 +466,7 @@ function translate(text) {
 }
 
 // ---------- Application à la page ----------
-const NOT_TRANSLATED = 'script, style, [data-no-i18n], #chatMessages .message, .video-comment, .feed-comment, .person strong, .une-slide strong, .news-item h4, .news-item p, .family-history, #treeHistory, .video-card h3, .feed-info p, #membersGrid h3';
+const NOT_TRANSLATED = '.pub-text, .pub-comment, script, style, [data-no-i18n], #chatMessages .message, .video-comment, .feed-comment, .person strong, .une-slide strong, .news-item h4, .news-item p, .family-history, #treeHistory, .video-card h3, .feed-info p, #membersGrid h3';
 const ATTRIBUTES = ['placeholder', 'aria-label', 'title'];
 const originals = new WeakMap(); // nœud -> { champ: { fr, shown } }
 

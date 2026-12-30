@@ -50,8 +50,9 @@ async function resource(resourceType, type, publicId) {
 
 const downloadUrl = (resourceType, params) => `${API}/${resourceType}/download?` + new URLSearchParams(signed(params));
 
-async function destroyVideo(publicId) {
-  const res = await fetch(`${API}/video/destroy`, { method: 'POST', body: new URLSearchParams(signed({ public_id: publicId, invalidate: 'true' })) });
+const destroyVideo = publicId => destroy('video', publicId);
+async function destroy(resourceType, publicId) {
+  const res = await fetch(`${API}/${resourceType}/destroy`, { method: 'POST', body: new URLSearchParams(signed({ public_id: publicId, invalidate: 'true' })) });
   if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
 }
 
@@ -73,4 +74,4 @@ async function uploadBackup(text) {
   if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
 }
 
-module.exports = { enabled, API, deriveKey, signed, resource, downloadUrl, destroyVideo, restoreBackup, uploadBackup };
+module.exports = { enabled, API, deriveKey, signed, resource, downloadUrl, destroyVideo, destroy, restoreBackup, uploadBackup };

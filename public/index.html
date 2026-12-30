@@ -572,6 +572,43 @@
   #aiMessages a { color: inherit; overflow-wrap: anywhere; }
   #authScreen.restoring > * { display: none; }
   #authScreen.restoring::after { content: 'Le Ba Bembe…'; color: #fff; font-size: 1.4rem; font-weight: 700; }
+
+  /* ---------- Publications ---------- */
+  #composer textarea, .pub-card input { width: 100%; font: inherit; border: none; border-radius: 16px; padding: 12px; background: var(--light); color: var(--dark); box-shadow: var(--inset); }
+  #composer textarea { resize: vertical; margin-bottom: 10px; }
+  .composer-tools { display: flex; gap: 8px; margin-bottom: 12px; }
+  .composer-tools > * { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: none; border-radius: 16px; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); cursor: pointer; font: inherit; font-size: 1.3rem; }
+  .composer-tools span { font-size: 0.72rem; font-weight: 600; text-align: center; }
+  #pubPreview { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  #pubPreview:empty { display: none; }
+  #pubPreview figure { position: relative; width: 72px; height: 72px; margin: 0; }
+  #pubPreview img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+  #pubPreview button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: none; background: #e11d48; color: #fff; cursor: pointer; }
+  .write-box { width: 100%; text-align: left; border: none; border-radius: 999px; padding: 14px 18px; margin-bottom: 14px; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); font: inherit; font-size: 0.85rem; cursor: pointer; }
+  .pub-card { background: var(--light); box-shadow: var(--raised-sm); border-radius: 22px; padding: 14px; margin-bottom: 16px; min-width: 0; }
+  #videoList .pub-card { margin-bottom: 0; align-self: start; }
+  .pub-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pub-head .user-avatar { flex-shrink: 0; }
+  .pub-who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .pub-who small { display: block; opacity: 0.7; }
+  .pub-manage { display: flex; gap: 4px; }
+  .pub-x { border: none; background: none; cursor: pointer; font-size: 0.95rem; color: var(--dark); padding: 4px 6px; }
+  .pub-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 10px; }
+  .pub-card video { width: 100%; max-height: 70vh; border-radius: 14px; background: #000; }
+  .pub-photos { display: grid; gap: 4px; border-radius: 14px; overflow: hidden; }
+  .pub-photos:not(.n1) { grid-template-columns: 1fr 1fr; }
+  .pub-photos.n3 a:first-child { grid-column: 1 / -1; }
+  .pub-photos img { width: 100%; height: 100%; max-height: 420px; aspect-ratio: 1; object-fit: cover; display: block; }
+  .pub-photos.n1 img { aspect-ratio: auto; }
+  .pub-count { font-size: 0.8rem; opacity: 0.75; margin: 10px 0 6px; }
+  .pub-bar { display: flex; border-top: 1px solid rgba(100,130,190,0.3); padding-top: 6px; }
+  .pub-action { flex: 1; border: none; background: none; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--dark); padding: 8px 2px; border-radius: 12px; }
+  .pub-action.on { color: #2f7df6; }
+  .pub-comment { margin-top: 8px; overflow-wrap: anywhere; font-size: 0.9rem; }
+  .pub-card .video-comment-form { display: flex; gap: 6px; margin-top: 10px; }
+  .pub-card .video-comment-form input { flex: 1; min-width: 0; }
+  .pub-card .video-comment-form button { flex: 0 0 auto; }
+  .pub-empty { margin-bottom: 18px; }
 </style>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
 </head>
@@ -667,7 +704,7 @@
     </details>
     <details><summary>🎞️ Actualités et médias</summary>
       <a onclick="showSection('news')">📰 Actualités</a>
-      <a onclick="showSection('videos')">🎬 Vidéos</a>
+      <a onclick="showSection('videos')">📝 Mes Publications</a>
       <a onclick="showSection('gallery')">🖼️ Galerie</a>
     </details>
     <details><summary>👤 Mon compte</summary>
@@ -703,7 +740,7 @@
         <button onclick="showSection('history')"><i style="background:#5b8def">📜</i>Histoire</button>
         <button onclick="showSection('members')"><i style="background:#2bb3a3">👥</i>Membres</button>
         <button onclick="showSection('news')"><i style="background:#f59e0b">📰</i>Actualités</button>
-        <button onclick="showSection('videos')"><i style="background:#ef6a5a">🎬</i>Vidéos</button>
+        <button onclick="showSection('videos')"><i style="background:#ef6a5a">📝</i>Publications</button>
         <button onclick="toggleChat()"><i style="background:#4cae6e">💬</i>Messages</button>
         <button onclick="toggleAI()"><i style="background:#8b7cc8">🤖</i>Assistant</button>
       </div>
@@ -713,6 +750,11 @@
         <p>Préserver notre héritage, unir nos familles, transmettre notre histoire aux générations futures.</p>
         <button class="btn btn-secondary" onclick="showSection('history')">Découvrir notre histoire</button>
       </div>
+
+      <h2 class="une-title">Publications</h2>
+      <button class="write-box" onclick="writePublication()">✍️ Quoi de neuf ? Publiez un texte, une photo ou une vidéo</button>
+      <div id="homePubs"><p>Chargement...</p></div>
+      <button id="homeMore" class="btn btn-secondary hidden" onclick="morePublications()" style="width:100%;margin-bottom:20px;">Voir plus</button>
 
       <h2 class="une-title">Fil d'actualités</h2>
       <div class="news-feed" id="homeNews"><p>Chargement...</p></div>
@@ -796,15 +838,27 @@
 
   <section id="section-videos" class="hidden">
     <div class="container">
-      <h2 class="section-title">🎬 Vidéos de la communauté</h2>
+      <h2 class="section-title">📝 Mes Publications</h2>
       <p id="videoNotReady" class="family-form hidden">⏳ Le stockage des vidéos n'est pas encore activé. Contactez l'administrateur.</p>
       <div class="admin-tabs">
-        <button class="admin-tab video-tab active" onclick="showVideoTab('all', this)">🌍 Toutes</button>
-        <button class="admin-tab video-tab" onclick="showVideoTab('mine', this)">📁 Mes vidéos</button>
+        <button class="admin-tab video-tab active" data-tab="mine" onclick="showVideoTab('mine', this)">📁 Mes publications</button>
+        <button class="admin-tab video-tab" onclick="showVideoTab('all', this)">🌍 Toutes</button>
         <button class="admin-tab video-tab" onclick="showVideoTab('saved', this)">☁️ Enregistrées</button>
         <button class="admin-tab video-tab" onclick="showVideoTab('settings', this)">⚙️ Paramètres</button>
       </div>
-      <div id="videoUploadBox" class="family-form">
+      <div id="composer" class="family-form">
+        <textarea id="pubText" rows="3" maxlength="5000" placeholder="Quoi de neuf ?" aria-label="Texte de la publication"></textarea>
+        <div id="pubPreview"></div>
+        <div class="composer-tools">
+          <label>📷<span>Appareil photo</span><input type="file" accept="image/*" capture="environment" onchange="addPhotos(this)" hidden></label>
+          <label>🖼️<span>Photos</span><input type="file" accept="image/*" multiple onchange="addPhotos(this)" hidden></label>
+          <button type="button" onclick="toggleVideoBox()">🎥<span>Vidéo</span></button>
+        </div>
+        <div class="form-group"><label>Qui peut la voir ?</label><select id="pubVisibility"><option value="public">Tous les membres</option><option value="private">Moi seulement</option></select></div>
+        <button type="button" class="btn btn-primary" id="pubButton" onclick="publish()">Publier</button>
+        <p id="pubStatus" role="status" style="margin-top:8px;"></p>
+      </div>
+      <div id="videoUploadBox" class="family-form hidden">
         <h4>➕ Ajouter une vidéo</h4>
         <form id="videoForm" onsubmit="uploadVideo(event)">
           <button type="button" class="btn btn-danger" onclick="openCamera()" style="width:100%;margin-bottom:12px;">🎥 Filmer avec la caméra</button>
@@ -812,7 +866,7 @@
           <div class="form-group"><label>Ou choisir une vidéo du téléphone</label><input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm" required><small id="videoLimit"></small></div>
           <div class="form-group"><label>Titre</label><input type="text" id="videoTitle" maxlength="120"></div>
           <div class="form-group"><label>Qui peut la voir ?</label><select id="videoVisibility"><option value="public">Tous les membres</option><option value="private">Moi seulement</option></select></div>
-          <button type="submit" class="btn btn-primary" id="videoUploadButton">Publier</button>
+          <button type="submit" class="btn btn-primary" id="videoUploadButton">Publier la vidéo</button>
           <p id="videoStatus" style="margin-top:10px;"></p>
         </form>
       </div>
@@ -1219,6 +1273,8 @@ function enterSite() {
   loadNews();
   loadCommunity();
   loadGreetings();
+  loadPublications();
+  openSharedPost();
 }
 
 // ---------- Mon profil ----------
@@ -1272,7 +1328,7 @@ function loadUsersTable() {
     <td>${u.role === 'admin' ? '<span class="admin-badge">Admin</span>' : 'Membre'}</td><td>-</td></tr>`).join('');
 }
 
-const SECTION_TITLES = { home: 'Accueil', history: 'Histoire', genealogy: 'Arbre généalogique', news: 'Actualités', gallery: 'Galerie', videos: 'Vidéos', members: 'Membres' };
+const SECTION_TITLES = { home: 'Accueil', history: 'Histoire', genealogy: 'Arbre généalogique', news: 'Actualités', gallery: 'Galerie', videos: 'Mes Publications', members: 'Membres' };
 function toggleMenu(open) {
   document.getElementById('drawer').classList.toggle('open', open);
   document.getElementById('drawerShade').classList.toggle('open', open);
@@ -1285,6 +1341,8 @@ function showSection(sectionId, linkElement, fromHistory) {
   document.getElementById(`section-${sectionId}`).classList.remove('hidden');
   toggleMenu(false);
   document.getElementById('appTitle').textContent = SECTION_TITLES[sectionId] || 'Le Ba Bembe';
+  document.querySelectorAll('#homePubs video, #videoList video').forEach(v => v.pause());
+  if (sectionId === 'home' && token) loadPublications();
   document.body.classList.toggle('on-home', sectionId === 'home');
   document.body.classList.toggle('on-videos', sectionId === 'videos');
   document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === sectionId));
@@ -1389,6 +1447,7 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 </script>
 <script src="/genealogy.js"></script>
 <script src="/videos.js"></script>
+<script src="/publications.js"></script>
 <script src="/camera.js"></script>
 <script src="/news.js"></script>
 <script src="/feed.js"></script>

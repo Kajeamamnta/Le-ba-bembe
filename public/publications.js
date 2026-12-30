@@ -1,0 +1,223 @@
+// ============================================================
+// 📝 Publications (textes, photos, vidéos) : accueil et « Mes Publications »
+// Utilise videoState, $v, sendToCloud (videos.js) et ago (news.js)
+// ============================================================
+const pubState = { list: [], photos: [], photosReady: false, homeCount: 10, busy: false };
+const MAX_PHOTOS = 4;
+
+async function loadPublications() {
+  if (!token) return;
+  try {
+    const [data] = await Promise.all([apiCall('GET', '/api/publications'), loadVideos()]);
+    pubState.list = data.publications;
+    pubState.photosReady = data.photosReady;
+    renderVideos(); // redessine aussi l'accueil
+  } catch (e) { $v('homePubs').innerHTML = `<p>❌ ${esc(e.message)}</p>`; }
+}
+
+const itemDate = item => new Date(item.lastActivity || item.createdAt);
+const findItem = (kind, id) => (kind === 'video' ? videoState.list : pubState.list).find(x => x.id === id);
+const apiPath = (kind, id) => `/api/${kind === 'video' ? 'videos' : 'publications'}/${encodeURIComponent(id)}`;
+
+// ---------- Cartes ----------
+function pubFoot(item) {
+  const button = (action, label, on) => `<button class="pub-action${on ? ' on' : ''}" data-pact="${action}">${label}</button>`;
+  return `
+    <div class="pub-count">❤️ ${item.likes} &nbsp; 💬 ${item.comments.length}</div>
+    <div class="pub-bar">
+      ${button('like', `${item.liked ? '❤️' : '👍'} J'aime`, item.liked)}
+      ${button('toggle', '💬 Commenter')}
+      ${button('share', '↗️ Partager')}
+    </div>
+    <div class="pub-comments hidden">
+      ${item.comments.map(c => `<div class="pub-comment"><strong>${esc(c.author)}</strong> ${esc(c.text)}
+        ${c.canDelete ? `<button class="pub-x" data-pact="uncomment" data-comment="${esc(c.id)}" aria-label="Supprimer le commentaire">✕</button>` : ''}</div>`).join('')}
+      <div class="video-comment-form"><input type="text" maxlength="500" placeholder="Votre commentaire..."><button class="pub-action" data-pact="comment">Envoyer</button></div>
+    </div>`;
+}
+
+function pubCard(item, kind) {
+  const media = kind === 'video'
+    ? `<video controls playsinline preload="none" poster="${esc(item.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.\w+$/, '.jpg'))}" src="${esc(item.url)}"></video>`
+    : item.photos.length ? `<div class="pub-photos n${item.photos.length}">${item.photos.map(url => `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Photo" loading="lazy"></a>`).join('')}</div>` : '';
+  const text = kind === 'video' ? item.title : item.text;
+  const manage = kind === 'post' && item.canDelete
+    ? `<div class="pub-manage">${item.mine ? `<button class="pub-x" data-pact="edit" aria-label="Modifier">✏️</button>` : ''}<button class="pub-x" data-pact="delete" aria-label="Supprimer">🗑️</button></div>` : '';
+  return `
+    <article class="pub-card" data-kind="${kind}" data-id="${esc(item.id)}">
+      <div class="pub-head">
+        <div class="user-avatar" data-no-i18n>${esc((item.author || '?')[0].toUpperCase())}</div>
+        <div class="pub-who"><strong data-no-i18n>${esc(item.author)}</strong><small>${ago(itemDate(item).toISOString())}${item.visibility === 'private' ? ' • 🔒' : ''}</small></div>
+        ${manage}
+      </div>
+      ${text ? `<p class="pub-text">${esc(text)}</p>` : ''}
+      ${media}
+      <div class="pub-foot">${pubFoot(item)}</div>
+    </article>`;
+}
+
+function renderHomePubs() {
+  const items = [
+    ...pubState.list.map(p => ({ item: p, kind: 'post' })),
+    ...videoState.list.map(v => ({ item: v, kind: 'video' }))
+  ].sort((a, b) => itemDate(b.item) - itemDate(a.item));
+  $v('homePubs').innerHTML = items.length
+    ? items.slice(0, pubState.homeCount).map(x => pubCard(x.item, x.kind)).join('')
+    : '<p class="pub-empty">Aucune publication pour le moment. Soyez le premier à publier !</p>';
+  $v('homeMore').classList.toggle('hidden', items.length <= pubState.homeCount);
+}
+function morePublications() { pubState.homeCount += 10; renderHomePubs(); }
+
+// Met à jour le bas des cartes (sans interrompre une vidéo en cours)
+function refreshFoot(kind, item) {
+  document.querySelectorAll(`.pub-card[data-kind="${kind}"][data-id="${item.id}"] .pub-foot`).forEach(foot => {
+    const open = !foot.querySelector('.pub-comments').classList.contains('hidden');
+    foot.innerHTML = pubFoot(item);
+    foot.querySelector('.pub-comments').classList.toggle('hidden', !open);
+  });
+}
+
+async function sharePublication(kind, item) {
+  const link = `${location.origin}/?${kind === 'video' ? 'video' : 'post'}=${item.id}`;
+  if (navigator.share) {
+    try { return await navigator.share({ title: 'Le Ba Bembe', text: (item.title || item.text || '').slice(0, 100), url: link }); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(link); alert('🔗 Lien copié'); }
+  catch { prompt('Copiez ce lien :', link); }
+}
+
+async function onPublicationAction(event) {
+  const button = event.target.closest('[data-pact]');
+  if (!button) return;
+  const card = button.closest('.pub-card');
+  const { kind, id } = card.dataset;
+  const item = findItem(kind, id);
+  if (!item) return;
+  const action = button.dataset.pact;
+  const url = apiPath(kind, id);
+  try {
+    if (action === 'toggle') return card.querySelector('.pub-comments').classList.toggle('hidden');
+    if (action === 'share') return await sharePublication(kind, item);
+    if (action === 'delete') {
+      if (!confirm('Supprimer cette publication ? Cette action est définitive.')) return;
+      await apiCall('DELETE', url);
+      return await loadPublications();
+    }
+    let result;
+    if (action === 'like') result = await apiCall('POST', `${url}/like`);
+    if (action === 'comment') {
+      const text = card.querySelector('.video-comment-form input').value.trim();
+      if (!text) return;
+      result = await apiCall('POST', `${url}/comments`, { text });
+    }
+    if (action === 'uncomment') result = await apiCall('DELETE', `${url}/comments/${encodeURIComponent(button.dataset.comment)}`);
+    if (action === 'edit') {
+      const text = prompt('Modifier le texte :', item.text);
+      if (text === null) return;
+      await apiCall('PUT', url, { text });
+      return await loadPublications();
+    }
+    if (!result) return;
+    const updated = result.publication || result.video;
+    const list = kind === 'video' ? videoState.list : pubState.list;
+    list[list.findIndex(x => x.id === id)] = updated;
+    refreshFoot(kind, updated);
+  } catch (e) { alert('❌ ' + e.message); }
+}
+
+// ---------- Écrire une publication ----------
+// Les photos sont réduites sur le téléphone : envoi plus léger, sans la position GPS
+async function shrinkPhoto(file) {
+  try {
+    const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
+
+async function addPhotos(input) {
+  const files = [...input.files];
+  input.value = '';
+  if (pubState.photos.length + files.length > MAX_PHOTOS) alert('4 photos au maximum par publication.');
+  for (const file of files.slice(0, MAX_PHOTOS - pubState.photos.length)) {
+    const small = await shrinkPhoto(file);
+    pubState.photos.push({ file: small, preview: URL.createObjectURL(small) });
+  }
+  renderPhotoPreview();
+}
+
+function removePhoto(index) {
+  URL.revokeObjectURL(pubState.photos.splice(index, 1)[0].preview);
+  renderPhotoPreview();
+}
+
+function renderPhotoPreview() {
+  $v('pubPreview').innerHTML = pubState.photos.map((p, i) => `<figure><img src="${p.preview}" alt="Photo choisie"><button type="button" onclick="removePhoto(${i})" aria-label="Retirer">✕</button></figure>`).join('');
+}
+
+async function publish() {
+  const text = $v('pubText').value.trim();
+  if (pubState.busy) return;
+  if (!text && !pubState.photos.length) return alert('Écrivez un texte ou ajoutez une photo');
+  const status = $v('pubStatus');
+  pubState.busy = true;
+  $v('pubButton').disabled = true;
+  try {
+    const ids = [];
+    for (const [i, photo] of pubState.photos.entries()) {
+      // Une photo déjà envoyée (après un échec) n'est pas renvoyée
+      if (!photo.publicId) {
+        const { uploadUrl, fields } = await apiCall('POST', '/api/publications/sign');
+        const form = new FormData();
+        Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+        form.append('file', photo.file);
+        photo.publicId = (await sendToCloud(uploadUrl, form, p => { status.textContent = `Envoi de la photo ${i + 1} : ${p} %`; })).public_id;
+      }
+      ids.push(photo.publicId);
+    }
+    status.textContent = 'Publication...';
+    await apiCall('POST', '/api/publications', { text, photos: ids, visibility: $v('pubVisibility').value });
+    $v('pubText').value = '';
+    pubState.photos.forEach(p => URL.revokeObjectURL(p.preview));
+    pubState.photos = [];
+    renderPhotoPreview();
+    status.textContent = '✅ Publié. Visible sur l’accueil.';
+    await loadPublications();
+  } catch (e) {
+    status.textContent = '❌ ' + e.message;
+  } finally {
+    pubState.busy = false;
+    $v('pubButton').disabled = false;
+  }
+}
+
+function toggleVideoBox() {
+  $v('videoUploadBox').classList.toggle('hidden');
+  if (!$v('videoUploadBox').classList.contains('hidden')) $v('videoUploadBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function writePublication() {
+  showSection('videos');
+  showVideoTab('mine', document.querySelector('[data-tab="mine"]'));
+  $v('pubText').focus();
+}
+
+// Ouvre la publication d'un lien partagé (après connexion)
+async function openSharedPost() {
+  const id = new URLSearchParams(location.search).get('post');
+  if (!id) return;
+  history.replaceState(history.state, '', location.pathname);
+  await loadPublications();
+  pubState.homeCount = pubState.list.length + videoState.list.length;
+  renderHomePubs();
+  const card = document.querySelector(`#homePubs .pub-card[data-id="${CSS.escape(id)}"]`);
+  if (card) card.scrollIntoView({ block: 'center' });
+  else alert('Cette publication n’est plus disponible.');
+}
+
+for (const id of ['homePubs', 'videoList']) $v(id).addEventListener('click', onPublicationAction);
+$v('homePubs').addEventListener('play', e => countView(e.target.closest('.pub-card').dataset.id), true);

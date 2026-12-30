@@ -382,6 +382,7 @@ app.get('/api/media', authenticate, (req, res) => {
 
 // VIDÉOS DES MEMBRES
 videoRoutes(app, { db, saveDB, authenticate, isCloudReady: () => cloudReady });
+require('./publications')(app, { db, saveDB, authenticate, isCloudReady: () => cloudReady });
 
 // PARAMÈTRES (Admin)
 app.get('/api/settings', authenticate, requireAdmin, (req, res) => {
