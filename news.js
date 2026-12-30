@@ -32,12 +32,36 @@ const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (all, e) => {
 const plain = s => decode(decode((s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 const tag = (xml, name) => plain(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i').exec(xml)?.[1]);
 
-// Photo de l'article si le flux en fournit une (https seulement)
-function imageOf(item) {
-  const raw = /<(?:media:content|media:thumbnail|enclosure)\b[^>]*?\burl=["']([^"']+\.(?:jpe?g|png|webp)[^"']*)["']/i.exec(item)?.[1]
+// Adresse d'image utilisable par la page : complète et en https
+function imageUrl(raw, base) {
+  try {
+    const url = new URL(decode(decode(raw)).trim(), base);
+    if (url.protocol === 'http:') url.protocol = 'https:';
+    return url.protocol === 'https:' && url.href.length <= 800 ? url.href : '';
+  } catch { return ''; }
+}
+
+// Photo de l'article si le flux en fournit une
+function imageOf(item, base) {
+  const media = [...item.matchAll(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi)].map(m => m[0])
+    .find(tag => /type=["']image|medium=["']image|media:thumbnail|\.(?:jpe?g|png|webp|gif)/i.test(tag));
+  const raw = (media && /\burl=["']([^"']+)["']/i.exec(media)?.[1])
     || /<img\b[^>]*?\bsrc=["']([^"']+)["']/i.exec(decode(item))?.[1];
-  const url = raw ? decode(decode(raw)) : '';
-  return /^https:\/\/\S+$/.test(url) ? url.slice(0, 500) : '';
+  return raw && /^(https?:)?\/|\.(?:jpe?g|png|webp|gif)/i.test(raw) ? imageUrl(raw, base) : '';
+}
+
+// Certains flux n'ont pas de photo : on lit celle que la page de l'article propose pour les aperçus
+async function pageImage(item) {
+  const source = SOURCES.find(s => s.name === item.source);
+  const domain = source && new URL(source.url).hostname.replace(/^(www|fr)\./, '');
+  const link = new URL(item.link);
+  if (!domain || !(link.hostname === domain || link.hostname.endsWith('.' + domain))) return '';
+  link.protocol = 'https:';
+  const res = await fetch(link.href, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'LeBaBembe/1.0 (+https://le-ba-bembe.onrender.com)' } });
+  if (!res.ok) return '';
+  const meta = /<meta\b[^>]*?(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i.exec(await res.text())?.[0];
+  const raw = meta && /\bcontent=["']([^"']+)["']/i.exec(meta)?.[1];
+  return raw ? imageUrl(raw, link) : '';
 }
 
 function parseFeed(xml, source) {
@@ -48,7 +72,7 @@ function parseFeed(xml, source) {
     const text = `${title} ${description} ${tag(item, 'category')}`;
     return {
       id: crypto.createHash('sha1').update(link).digest('hex').slice(0, 16),
-      title: title.slice(0, 200), link, source: source.name, image: imageOf(item),
+      title: title.slice(0, 200), link, source: source.name, image: imageOf(item, link),
       summary: description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, '') + '…' : description,
       region: EAST.test(text) && (source.rdc || CONGO.test(text)) ? 'est' : source.rdc || CONGO.test(text) ? 'national' : 'monde',
       topic: Object.keys(TOPICS).find(t => TOPICS[t].test(text)) || 'autres',
@@ -125,11 +149,19 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
       }));
       const data = store();
       const all = new Map(data.items.map(i => [i.id, i]));
-      results.forEach(r => r.items.forEach(i => all.set(i.id, i)));
+      results.forEach(r => r.items.forEach(i => {
+        const old = all.get(i.id);
+        all.set(i.id, { ...i, image: i.image || old?.image || '', imageChecked: old?.imageChecked });
+      }));
       const limit = Date.now() - 14 * 86400e3;
       const recent = [...all.values()].filter(i => new Date(i.date) > limit).sort((a, b) => b.date.localeCompare(a.date));
       // Garde de la place pour chaque zone
       data.items = ['est', 'national', 'monde'].flatMap(r => recent.filter(i => i.region === r).slice(0, 80)).sort((a, b) => b.date.localeCompare(a.date));
+      // Les articles les plus récents de chaque zone sans photo (les autres attendront)
+      const missing = ['est', 'national', 'monde'].flatMap(r => data.items.filter(i => i.region === r).slice(0, 6)).filter(i => !i.image && !i.imageChecked);
+      await Promise.all(missing.map(async i => {
+        try { i.image = await pageImage(i); i.imageChecked = true; } catch { /* nouvel essai à la prochaine actualisation */ }
+      }));
       data.status = results.map(r => ({ name: r.name, count: r.items.length, error: r.error }));
       data.updatedAt = new Date().toISOString();
       saveDB();
@@ -139,7 +171,8 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
 
   // Rafraîchit si le délai choisi est dépassé (Render peut mettre le serveur en veille)
   function refreshIfDue() {
-    const last = store().updatedAt;
+    // Des articles enregistrés avant l'ajout des photos : on les relit tout de suite
+    const last = store().items.length && store().items.every(i => i.image === undefined) ? null : store().updatedAt;
     const every = FREQUENCIES[config().frequency];
     if (every !== Infinity && (!last || Date.now() - new Date(last) > every)) return refresh().catch(e => console.error('Actualités :', e.message));
   }
@@ -247,4 +280,5 @@ module.exports = function news(app, { db, saveDB, authenticate, requireAdmin }) 
   return { start };
 };
 module.exports.parseFeed = parseFeed;
+module.exports.pageImage = pageImage;
 module.exports.greetingsFor = greetingsFor;
