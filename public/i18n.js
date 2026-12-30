@@ -83,6 +83,13 @@ L'envoi de photos n'est pas encore configuré.|Kutuma picha bado hakujasanidiwa.
 Galerie|Picha|Gallery
 Mon compte|Akaunti yangu|My account
 Mon profil|Wasifu wangu|My profile
+Modifier la rubrique|Hariri sehemu|Edit section
+Texte|Maandishi|Text
+Changer l'image|Badilisha picha|Change image
+Retirer l'image|Ondoa picha|Remove image
+Remettre l'original|Rudisha ya awali|Restore original
+Revenir au texte et à l'image d'origine ?|Kurudisha maandishi na picha ya awali?|Restore the original text and image?
+Le titre est obligatoire|Kichwa kinahitajika|A title is required
 Prendre une photo|Piga picha|Take a photo
 Retirer la photo|Ondoa picha|Remove photo
 Retirer votre photo de profil ?|Unataka kuondoa picha yako ya wasifu?|Remove your profile photo?

@@ -4,6 +4,7 @@
 // Fenêtres que « retour » doit fermer : [élément, classe quand il est ouvert, fermeture]
 const LAYERS = {
   drawer: ['drawer', 'open', () => toggleMenu(false)],
+  card: ['cardPanel', 'active', () => closeEditor()],
   profile: ['profilePanel', 'active', () => closeProfile()],
   admin: ['adminPanel', 'active', () => closeAdmin()],
   tree: ['treePanel', 'active', () => closeTree()],

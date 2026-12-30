@@ -75,6 +75,7 @@ const db = {
   genealogy: [],
   media: [],
   videos: [],
+  content: {},
   settings: {
     siteName: 'Le Ba Bembe',
     contactEmail: 'contact@babembe.com',
@@ -383,6 +384,7 @@ app.get('/api/media', authenticate, (req, res) => {
 // VIDÉOS DES MEMBRES
 videoRoutes(app, { db, saveDB, authenticate, isCloudReady: () => cloudReady });
 require('./publications')(app, { db, saveDB, authenticate, isCloudReady: () => cloudReady });
+require('./content')(app, { db, saveDB, authenticate, requireAdmin, isCloudReady: () => cloudReady });
 
 // PARAMÈTRES (Admin)
 app.get('/api/settings', authenticate, requireAdmin, (req, res) => {
