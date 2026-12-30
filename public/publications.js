@@ -1,5 +1,5 @@
 // ============================================================
-// 📝 Publications (textes, photos, vidéos) : accueil et « Mes Publications »
+// 📝 Publications (textes et photos) : accueil et « Mes Publications »
 // Utilise videoState, $v, sendToCloud (videos.js) et ago (news.js)
 // ============================================================
 const pubState = { list: [], photos: [], photosReady: false, homeCount: 10, busy: false };
@@ -56,13 +56,11 @@ function pubCard(item, kind) {
     </article>`;
 }
 
+// L'accueil montre les textes et les photos ; les vidéos ont leur propre espace
 function renderHomePubs() {
-  const items = [
-    ...pubState.list.map(p => ({ item: p, kind: 'post' })),
-    ...videoState.list.map(v => ({ item: v, kind: 'video' }))
-  ].sort((a, b) => itemDate(b.item) - itemDate(a.item));
+  const items = pubState.list;
   $v('homePubs').innerHTML = items.length
-    ? items.slice(0, pubState.homeCount).map(x => pubCard(x.item, x.kind)).join('')
+    ? items.slice(0, pubState.homeCount).map(p => pubCard(p, 'post')).join('')
     : '<p class="pub-empty">Aucune publication pour le moment. Soyez le premier à publier !</p>';
   $v('homeMore').classList.toggle('hidden', items.length <= pubState.homeCount);
 }
@@ -195,14 +193,15 @@ async function publish() {
   }
 }
 
-function toggleVideoBox() {
-  $v('videoUploadBox').classList.toggle('hidden');
-  if (!$v('videoUploadBox').classList.contains('hidden')) $v('videoUploadBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+function openTab(tab) {
+  showSection('videos');
+  showVideoTab(tab, document.querySelector(`[data-tab="${tab}"]`));
 }
+const openVideos = () => openTab('videos');
+const openPublications = () => openTab('posts');
 
 function writePublication() {
-  showSection('videos');
-  showVideoTab('mine', document.querySelector('[data-tab="mine"]'));
+  openPublications();
   $v('pubText').focus();
 }
 
@@ -212,7 +211,7 @@ async function openSharedPost() {
   if (!id) return;
   history.replaceState(history.state, '', location.pathname);
   await loadPublications();
-  pubState.homeCount = pubState.list.length + videoState.list.length;
+  pubState.homeCount = pubState.list.length;
   renderHomePubs();
   const card = document.querySelector(`#homePubs .pub-card[data-id="${CSS.escape(id)}"]`);
   if (card) card.scrollIntoView({ block: 'center' });
@@ -220,4 +219,3 @@ async function openSharedPost() {
 }
 
 for (const id of ['homePubs', 'videoList']) $v(id).addEventListener('click', onPublicationAction);
-$v('homePubs').addEventListener('play', e => countView(e.target.closest('.pub-card').dataset.id), true);

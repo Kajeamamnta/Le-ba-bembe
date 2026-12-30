@@ -704,7 +704,8 @@
     </details>
     <details><summary>🎞️ Actualités et médias</summary>
       <a onclick="showSection('news')">📰 Actualités</a>
-      <a onclick="showSection('videos')">📝 Mes Publications</a>
+      <a onclick="openPublications()">📝 Mes Publications</a>
+      <a onclick="openVideos()">🎬 Vidéos</a>
       <a onclick="showSection('gallery')">🖼️ Galerie</a>
     </details>
     <details><summary>👤 Mon compte</summary>
@@ -740,7 +741,7 @@
         <button onclick="showSection('history')"><i style="background:#5b8def">📜</i>Histoire</button>
         <button onclick="showSection('members')"><i style="background:#2bb3a3">👥</i>Membres</button>
         <button onclick="showSection('news')"><i style="background:#f59e0b">📰</i>Actualités</button>
-        <button onclick="showSection('videos')"><i style="background:#ef6a5a">📝</i>Publications</button>
+        <button onclick="openVideos()"><i style="background:#ef6a5a">🎬</i>Vidéos</button>
         <button onclick="toggleChat()"><i style="background:#4cae6e">💬</i>Messages</button>
         <button onclick="toggleAI()"><i style="background:#8b7cc8">🤖</i>Assistant</button>
       </div>
@@ -752,7 +753,7 @@
       </div>
 
       <h2 class="une-title">Publications</h2>
-      <button class="write-box" onclick="writePublication()">✍️ Quoi de neuf ? Publiez un texte, une photo ou une vidéo</button>
+      <button class="write-box" onclick="writePublication()">✍️ Quoi de neuf ? Publiez un texte ou une photo</button>
       <div id="homePubs"><p>Chargement...</p></div>
       <button id="homeMore" class="btn btn-secondary hidden" onclick="morePublications()" style="width:100%;margin-bottom:20px;">Voir plus</button>
 
@@ -838,11 +839,11 @@
 
   <section id="section-videos" class="hidden">
     <div class="container">
-      <h2 class="section-title">📝 Mes Publications</h2>
+      <h2 class="section-title" id="videoHeading">📝 Mes Publications</h2>
       <p id="videoNotReady" class="family-form hidden">⏳ Le stockage des vidéos n'est pas encore activé. Contactez l'administrateur.</p>
       <div class="admin-tabs">
-        <button class="admin-tab video-tab active" data-tab="mine" onclick="showVideoTab('mine', this)">📁 Mes publications</button>
-        <button class="admin-tab video-tab" onclick="showVideoTab('all', this)">🌍 Toutes</button>
+        <button class="admin-tab video-tab active" data-tab="posts" onclick="showVideoTab('posts', this)">📁 Mes publications</button>
+        <button class="admin-tab video-tab" data-tab="videos" onclick="showVideoTab('videos', this)">🎬 Vidéos</button>
         <button class="admin-tab video-tab" onclick="showVideoTab('saved', this)">☁️ Enregistrées</button>
         <button class="admin-tab video-tab" onclick="showVideoTab('settings', this)">⚙️ Paramètres</button>
       </div>
@@ -852,7 +853,7 @@
         <div class="composer-tools">
           <label>📷<span>Appareil photo</span><input type="file" accept="image/*" capture="environment" onchange="addPhotos(this)" hidden></label>
           <label>🖼️<span>Photos</span><input type="file" accept="image/*" multiple onchange="addPhotos(this)" hidden></label>
-          <button type="button" onclick="toggleVideoBox()">🎥<span>Vidéo</span></button>
+          <button type="button" onclick="openVideos()">🎥<span>Vidéo</span></button>
         </div>
         <div class="form-group"><label>Qui peut la voir ?</label><select id="pubVisibility"><option value="public">Tous les membres</option><option value="private">Moi seulement</option></select></div>
         <button type="button" class="btn btn-primary" id="pubButton" onclick="publish()">Publier</button>
@@ -1347,6 +1348,7 @@ function showSection(sectionId, linkElement, fromHistory) {
   document.body.classList.toggle('on-videos', sectionId === 'videos');
   document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === sectionId));
   document.querySelectorAll('.nav-menu a').forEach(a => a.classList.remove('active'));
+  if (sectionId === 'videos') setVideoTitle();
   const link = linkElement || document.querySelector(`.nav-menu a[onclick*="'${sectionId}'"]`);
   if (link) link.classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });

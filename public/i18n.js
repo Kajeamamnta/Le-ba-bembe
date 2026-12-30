@@ -59,7 +59,7 @@ Mes Publications|Machapisho yangu|My Posts
 Mes publications|Machapisho yangu|My posts
 Publications|Machapisho|Posts
 Quoi de neuf ?|Kuna habari gani?|What's new?
-Quoi de neuf ? Publiez un texte, une photo ou une vidéo|Kuna habari gani? Chapisha maandishi, picha au video|What's new? Post text, a photo or a video
+Quoi de neuf ? Publiez un texte ou une photo|Kuna habari gani? Chapisha maandishi au picha|What's new? Post text or a photo
 Texte de la publication|Maandishi ya chapisho|Post text
 Appareil photo|Kamera|Camera
 Photos|Picha|Photos

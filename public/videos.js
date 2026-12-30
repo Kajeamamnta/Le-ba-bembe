@@ -2,7 +2,7 @@
 // 🎬 Espace vidéos (interface)
 // Utilise api/esc/token définis dans index.html
 // ============================================================
-const videoState = { list: [], tab: 'mine', ready: false, maxMb: 100, maxSeconds: 1800, settings: { defaultVisibility: 'public' }, only: null };
+const videoState = { list: [], tab: 'posts', ready: false, maxMb: 100, maxSeconds: 1800, settings: { defaultVisibility: 'public' }, only: null };
 const $v = id => document.getElementById(id);
 
 async function loadVideos() {
@@ -11,7 +11,7 @@ async function loadVideos() {
     const data = await apiCall('GET', '/api/videos');
     Object.assign(videoState, { list: data.videos, ready: data.ready, maxMb: data.maxMb, maxSeconds: data.maxSeconds, settings: data.settings });
     $v('videoLimit').textContent = `30 minutes et ${data.maxMb} Mo maximum (MP4, MOV ou WebM).`;
-    $v('videoNotReady').classList.toggle('hidden', data.ready);
+    setVideoTitle();
     $v('videoUploadButton').disabled = !data.ready;
     $v('videoVisibility').value = data.settings.defaultVisibility;
     $v('videoDefaultVisibility').value = data.settings.defaultVisibility;
@@ -25,9 +25,18 @@ function showVideoTab(tab, btn) {
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
   $v('videoSettingsBox').classList.toggle('hidden', tab !== 'settings');
-  $v('videoUploadBox').classList.add('hidden');
-  $v('composer').classList.toggle('hidden', tab !== 'all' && tab !== 'mine');
+  $v('videoUploadBox').classList.toggle('hidden', tab !== 'videos');
+  $v('composer').classList.toggle('hidden', tab !== 'posts');
+  setVideoTitle();
   renderVideos();
+}
+
+// La page sert aux textes et photos (« Mes Publications ») et aux vidéos
+function setVideoTitle() {
+  const posts = videoState.tab === 'posts';
+  $v('videoHeading').textContent = posts ? '📝 Mes Publications' : '🎬 Vidéos';
+  if (!$v('section-videos').classList.contains('hidden')) $v('appTitle').textContent = posts ? 'Mes Publications' : 'Vidéos';
+  $v('videoNotReady').classList.toggle('hidden', posts || videoState.ready);
 }
 
 function videoCard(v) {
@@ -70,11 +79,10 @@ function renderVideos() {
     : tab === 'mine' || tab === 'settings' ? list.filter(v => v.mine)
     : tab === 'saved' ? list.filter(v => v.saved)
     : list;
-  // Textes et photos rejoignent les vidéos, du plus récent au plus ancien
-  const posts = only || tab === 'saved' ? [] : tab === 'all' ? pubState.list : pubState.list.filter(p => p.mine);
-  const cards = [...shown.map(v => [v.lastActivity, videoCard(v)]), ...posts.map(p => [p.createdAt, pubCard(p, 'post')])]
-    .sort((a, b) => new Date(b[0]) - new Date(a[0]));
-  $v('videoList').innerHTML = cards.length ? cards.map(c => c[1]).join('') : '<p>Aucune publication pour le moment.</p>';
+  if (tab === 'posts' && !only) {
+    const posts = pubState.list.filter(p => p.mine);
+    $v('videoList').innerHTML = posts.length ? posts.map(p => pubCard(p, 'post')).join('') : '<p>Aucune publication pour le moment.</p>';
+  } else $v('videoList').innerHTML = shown.length ? shown.map(videoCard).join('') : '<p>Aucune vidéo pour le moment.</p>';
   renderHomePubs();
 }
 

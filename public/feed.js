@@ -178,7 +178,7 @@ feed.observer = new IntersectionObserver(entries => {
 let lastTap = 0, tapTimer = null;
 $v('feedScroll').addEventListener('click', event => {
   const button = event.target.closest('[data-feed]');
-  if (button?.dataset.feed === 'add') { closeFeed(); setTimeout(() => showSection('videos'), 100); return; }
+  if (button?.dataset.feed === 'add') { closeFeed(); setTimeout(openVideos, 100); return; }
   const slide = event.target.closest('.feed-slide');
   if (!slide) return;
   const video = feed.items.find(v => v.id === slide.dataset.id);
