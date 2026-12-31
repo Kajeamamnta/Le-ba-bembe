@@ -50,7 +50,7 @@ function pubCard(item, kind) {
         <div class="pub-who"><strong data-no-i18n>${esc(item.author)}</strong><small>${ago(itemDate(item).toISOString())}${item.visibility === 'private' ? ' • 🔒' : ''}</small></div>
         ${manage}
       </div>
-      ${text ? `<p class="pub-text">${esc(text)}</p>` : ''}
+      ${text ? `<p class="pub-text"${kind === 'post' ? ` data-style="${esc(JSON.stringify(item.style || {}))}"` : ''}>${esc(text)}</p>` : ''}
       ${media}
       <div class="pub-foot">${pubFoot(item)}</div>
     </article>`;
@@ -62,6 +62,7 @@ function renderHomePubs() {
   $v('homePubs').innerHTML = items.length
     ? items.slice(0, pubState.homeCount).map(p => pubCard(p, 'post')).join('')
     : '<p class="pub-empty">Aucune publication pour le moment. Soyez le premier à publier !</p>';
+  stylePosts($v('homePubs'));
   $v('homeMore').classList.toggle('hidden', items.length <= pubState.homeCount);
 }
 function morePublications() { pubState.homeCount += 10; renderHomePubs(); }
@@ -231,11 +232,12 @@ async function publish() {
       ids.push(photo.publicId);
     }
     status.textContent = 'Publication...';
-    await apiCall('POST', '/api/publications', { text, photos: ids, visibility: $v('pubVisibility').value });
+    await apiCall('POST', '/api/publications', { text, photos: ids, visibility: $v('pubVisibility').value, style: postStyle });
     $v('pubText').value = '';
     pubState.photos.forEach(p => URL.revokeObjectURL(p.preview));
     pubState.photos = [];
     renderPhotoPreview();
+    resetPostStyle();
     status.textContent = '✅ Publié. Visible sur l’accueil.';
     await loadPublications();
   } catch (e) {

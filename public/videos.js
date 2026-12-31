@@ -85,6 +85,7 @@ function renderVideos() {
     const posts = pubState.list.filter(p => p.mine);
     $v('videoList').innerHTML = posts.length ? posts.map(p => pubCard(p, 'post')).join('') : '<p>Aucune publication pour le moment.</p>';
   } else $v('videoList').innerHTML = shown.length ? shown.map(videoCard).join('') : '<p>Aucune vidéo pour le moment.</p>';
+  stylePosts($v('videoList'));
   renderHomePubs();
 }
 

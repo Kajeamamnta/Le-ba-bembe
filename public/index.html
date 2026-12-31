@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Le Ba Bembe - Communauté Officielle</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@400;700&family=Lobster&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -644,6 +645,13 @@
   .pub-card .video-comment-form input { flex: 1; min-width: 0; }
   .pub-card .video-comment-form button { flex: 0 0 auto; }
   .pub-empty { margin-bottom: 18px; }
+  .style-row { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .style-row button { min-width: 38px; min-height: 38px; border: none; border-radius: 12px; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); cursor: pointer; font: inherit; }
+  .style-row button.on { outline: 3px solid #2563eb; }
+  .style-row select { flex: 1; min-width: 0; padding: 9px; border: none; border-radius: 12px; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); font: inherit; }
+  .style-backgrounds { flex-wrap: nowrap; overflow-x: auto; padding: 4px; }
+  .style-backgrounds button { flex: 0 0 40px; height: 40px; }
+  #composer textarea.framed::placeholder { color: inherit; opacity: 0.8; }
 
   /* Photo de profil */
   .user-avatar, .feed-avatar { overflow: hidden; }
@@ -956,6 +964,7 @@
       </div>
       <div id="composer" class="family-form">
         <textarea id="pubText" rows="3" maxlength="5000" placeholder="Quoi de neuf ?" aria-label="Texte de la publication"></textarea>
+        <div id="styleTools"></div>
         <div id="pubPreview"></div>
         <div class="composer-tools">
           <label>📷<span>Appareil photo</span><input type="file" accept="image/*" capture="environment" onchange="addPhotos(this)" hidden></label>
@@ -1592,6 +1601,7 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 <script src="/genealogy.js"></script>
 <script src="/videos.js"></script>
 <script src="/publications.js"></script>
+<script src="/post-style.js"></script>
 <script src="/content.js"></script>
 <script src="/wide.js"></script>
 <script src="/camera.js"></script>

@@ -9,6 +9,20 @@ const MAX_PHOTOS = 4;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const VISIBILITIES = ['public', 'private'];
 
+// Présentation du texte : seuls ces choix sont acceptés (dessinés par public/post-style.js)
+const STYLES = {
+  bg: ['none', 'ocean', 'sunset', 'forest', 'night', 'gold', 'rose', 'royal', 'wax', 'dots', 'fire'],
+  font: ['normal', 'elegant', 'manuscrit', 'festif', 'affiche', 'cahier', 'machine'],
+  size: ['s', 'm', 'l', 'xl'],
+  align: ['left', 'center', 'right']
+};
+function cleanStyle(value) {
+  const style = {};
+  for (const [key, allowed] of Object.entries(STYLES)) if (allowed.includes(value?.[key])) style[key] = value[key];
+  for (const key of ['bold', 'italic']) if (value?.[key] === true) style[key] = true;
+  return style;
+}
+
 module.exports = function publicationRoutes(app, { db, saveDB, authenticate, isCloudReady }) {
   // Les sauvegardes plus anciennes n'ont pas encore cette liste
   const all = () => (db.publications = db.publications || []);
@@ -21,7 +35,7 @@ module.exports = function publicationRoutes(app, { db, saveDB, authenticate, isC
   const prefix = u => `babembe/photos/${u.id}/`;
 
   const view = (p, u) => ({
-    id: p.id, text: p.text, photos: p.photos.map(x => x.url), visibility: p.visibility, createdAt: p.createdAt,
+    id: p.id, text: p.text, style: p.style || {}, photos: p.photos.map(x => x.url), visibility: p.visibility, createdAt: p.createdAt,
     author: nameOf(p.ownerId), avatar: db.users.find(x => x.id === p.ownerId)?.photoUrl || '', mine: p.ownerId === u.id, canDelete: p.ownerId === u.id || u.role === 'admin',
     likes: p.likes.length, liked: p.likes.includes(u.id),
     comments: p.comments.map(c => ({
@@ -105,7 +119,7 @@ module.exports = function publicationRoutes(app, { db, saveDB, authenticate, isC
         photos.push({ publicId, url: info.secure_url });
       }
       const publication = {
-        id: crypto.randomUUID(), ownerId: req.user.id, text: content, photos,
+        id: crypto.randomUUID(), ownerId: req.user.id, text: content, style: cleanStyle(req.body.style), photos,
         visibility: VISIBILITIES.includes(req.body.visibility) ? req.body.visibility : 'public',
         createdAt: new Date().toISOString(), likes: [], comments: []
       };

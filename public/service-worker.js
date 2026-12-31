@@ -1,4 +1,4 @@
-const CACHE_NAME = 'babembe-cache-v6';
+const CACHE_NAME = 'babembe-cache-v7';
 const urlsToCache = ['/', '/manifest.json'];
 
 self.addEventListener('install', event => {
