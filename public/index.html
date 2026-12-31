@@ -846,6 +846,10 @@
       <div class="choices"><button type="button" data-theme-choice="light" onclick="setTheme('light')">☀️ Clair</button><button type="button" data-theme-choice="dark" onclick="setTheme('dark')">🌙 Sombre</button></div>
       <p class="setting-label">Langue</p>
       <div class="choices" data-no-i18n><button type="button" data-lang="fr" onclick="setLanguage('fr')">Français</button><button type="button" data-lang="sw" onclick="setLanguage('sw')">Kiswahili</button><button type="button" data-lang="en" onclick="setLanguage('en')">English</button></div>
+      <p class="setting-label">Application</p>
+      <a id="apkLink" class="hidden" href="/ba-bembe.apk" download="ba-bembe.apk">⬇️ Télécharger l'APK Android</a>
+      <p id="apkSoon" class="setting-label">APK Android bientôt disponible</p>
+      <a id="installButton" onclick="installApp()">📲 Installer l'application</a>
     </details>
     <details><summary>📞 Contact</summary>
       <a href="tel:+243000000000">📞 +243 000 000 000</a>
@@ -1715,5 +1719,6 @@ document.getElementById('adminList').addEventListener('click', e => {
 <script src="/mail.js"></script>
 <script src="/i18n.js"></script>
 <script src="/nav.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>

@@ -64,6 +64,8 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(UPLOAD_DIR));
 app.use(express.static(path.join(__dirname, 'public')));
+// Lien entre le site et l'application Android (les dossiers « .xxx » sont ignorés sinon)
+app.use('/.well-known', express.static(path.join(__dirname, 'public', '.well-known')));
 
 // ============================================================
 // BASE DE DONNÉES LOCALE (fichiers JSON)

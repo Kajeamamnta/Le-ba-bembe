@@ -1,0 +1,83 @@
+name: Application Android
+
+# Sur main : construit l'APK signé et le publie sur le site.
+# Sur assistant-ia : essai de construction avec une clé jetable, rien n'est publié.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, assistant-ia]
+    paths: ['android/app/**', 'android/*.gradle', '.github/workflows/apk.yml']
+
+permissions:
+  contents: write
+
+concurrency: apk-${{ github.ref }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIER: ${{ github.ref == 'refs/heads/main' }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+
+      - name: Clé de signature
+        env:
+          SECRET: ${{ secrets.APK_KEY_PASSWORD }}
+        run: |
+          if [ "$PUBLIER" = true ]; then
+            if [ ${#SECRET} -lt 16 ]; then
+              echo "::error::Ajoutez le secret APK_KEY_PASSWORD (16 caractères au moins) : Settings > Secrets and variables > Actions"
+              exit 1
+            fi
+            export APK_KEY_PASSWORD="$SECRET"
+          else
+            export APK_KEY_PASSWORD="$(openssl rand -hex 24)"
+          fi
+          echo "::add-mask::$APK_KEY_PASSWORD"
+          echo "APK_KEY_PASSWORD=$APK_KEY_PASSWORD" >> "$GITHUB_ENV"
+          KEYSTORE="$RUNNER_TEMP/cle.p12"
+          echo "KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
+          # La même clé doit servir à chaque version, sinon la mise à jour ne s'installe pas.
+          # Elle est gardée chiffrée dans le dépôt ; sans le secret elle est inutilisable.
+          if [ "$PUBLIER" = true ] && [ -f android/cle.p12.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:APK_KEY_PASSWORD -in android/cle.p12.enc -out "$KEYSTORE"
+          else
+            keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 -alias babembe -keyalg RSA -keysize 2048 -validity 10000 -storepass:env APK_KEY_PASSWORD -dname "CN=Le Ba Bembe"
+            if [ "$PUBLIER" = true ]; then
+              openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:APK_KEY_PASSWORD -in "$KEYSTORE" -out android/cle.p12.enc
+            fi
+          fi
+
+      - name: Construire l'APK
+        run: gradle -p android assembleRelease --no-daemon
+
+      - name: Vérifier la signature
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK"
+          ls -lh "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ba-bembe-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publier sur le site
+        if: env.PUBLIER == 'true'
+        run: |
+          mkdir -p public/.well-known
+          cp android/app/build/outputs/apk/release/app-release.apk public/ba-bembe.apk
+          EMPREINTE=$(keytool -list -v -keystore "$KEYSTORE" -storepass:env APK_KEY_PASSWORD -alias babembe | awk '/SHA256:/ {print $2; exit}')
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.lebabembe.app","sha256_cert_fingerprints":["%s"]}}]\n' "$EMPREINTE" > public/.well-known/assetlinks.json
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add android/cle.p12.enc public/ba-bembe.apk public/.well-known/assetlinks.json
+          git commit -m "Application Android : version 1.$VERSION_CODE"
+          git pull --rebase origin main
+          git push origin HEAD:main
