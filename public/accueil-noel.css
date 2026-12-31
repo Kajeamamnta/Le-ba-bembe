@@ -1,6 +1,6 @@
 .noel { position: relative; overflow: hidden; isolation: isolate; margin-bottom: 20px; padding: 46px 18px 96px; border-radius: 26px; border: 2px solid rgba(253,224,138,0.55); text-align: center; color: #fff;
   background: radial-gradient(circle at 50% 0%, rgba(96,165,250,0.35), transparent 55%), linear-gradient(170deg, #0b1a3f, #0f3b2e 62%, #7f1d1d); box-shadow: 0 14px 34px rgba(15,23,42,0.35); }
-.noel h3.noel-title { font-family: 'Lobster', 'Dancing Script', cursive; font-weight: 400; font-size: clamp(2rem, 9vw, 3.1rem); line-height: 1.25; margin: 0 0 6px; padding: 0 4px;
+.noel h3.noel-title { font-family: 'Lobster', 'Dancing Script', cursive; font-weight: 400; font-size: clamp(2.4rem, 11.4vw, 3.8rem); line-height: 1.2; margin: 0 0 6px; padding: 0 4px;
   background: linear-gradient(100deg, #f8c94a 30%, #fffbe6 45%, #f8c94a 60%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 3px 2px rgba(0,0,0,0.55)); animation: noel-sheen 6s linear infinite, noel-enter 1.4s ease-out both; }
 .noel-deco { font-size: 1.1rem; color: #fde68a; letter-spacing: 0.5em; margin-bottom: 12px; }
