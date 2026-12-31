@@ -340,6 +340,9 @@
   .notice-card h3 { font-size: 1rem; color: #fff; }
   .notice-card p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 12px; font-size: 0.9rem; }
   .notice-card button { display: block; margin-left: auto; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 7px 16px; background: rgba(255,255,255,0.14); color: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+  .notice-card .notice-translate { display: inline-block; margin: 0 12px 10px 0; padding: 4px 0; border: none; background: none; color: #bfdbfe; font-size: 0.75rem; text-decoration: underline; }
+  #noticeTranslation { border-top: 1px solid rgba(255,255,255,0.2); padding-top: 10px; }
+  #noticeTranslation strong { color: #fff; font-size: 0.95rem; }
   @media (min-width: 900px) { #noticeBox { bottom: 20px; } }
   .mail-address { margin-bottom: 10px; overflow-wrap: anywhere; }
   .mail-bar { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
@@ -1081,6 +1084,12 @@
   <div class="notice-card">
     <h3 id="noticeTitle"></h3>
     <p id="noticeText"></p>
+    <div id="noticeTranslation" class="hidden" aria-live="polite"><strong id="noticeTranslatedTitle"></strong><p id="noticeTranslatedText"></p></div>
+    <button type="button" class="notice-translate" onclick="translateNotice()">🌐 Traduisez</button>
+    <div id="noticeLanguages" class="hidden">
+      <button type="button" class="notice-translate" onclick="translateNotice('en')">English</button>
+      <button type="button" class="notice-translate" onclick="translateNotice('sw')">Kiswahili</button>
+    </div>
     <button onclick="closeNotice()">J'ai compris</button>
   </div>
 </div>

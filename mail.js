@@ -5,6 +5,7 @@
 // Variables : MAIL_ADDRESS, MAIL_BRIDGE_URL, MAIL_BRIDGE_SECRET (16 caractères minimum)
 // ============================================================
 const crypto = require('crypto');
+const ai = require('./ai');
 
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -175,6 +176,24 @@ module.exports = function mail(app, { db, saveDB, authenticate, requireAdmin }) 
     const a = announcements().find(x => x.id === req.params.id && forUser(x, req.user));
     if (a && !a.seenBy.includes(req.user.id)) { a.seenBy.push(req.user.id); saveDB(); }
     res.json({ success: true });
+  });
+
+  // Traduction à la demande ; gardée pour ne demander qu'une fois par langue
+  app.post('/api/announcements/:id/translate', authenticate, async (req, res) => {
+    const a = announcements().find(x => x.id === req.params.id && forUser(x, req.user) && x.showAt <= new Date().toISOString());
+    const lang = req.body?.lang;
+    if (!a) return fail(res, 'Message introuvable', 404);
+    if (!Object.hasOwn(ai.LANGUAGES, lang)) return fail(res, 'Langue inconnue');
+    let translation = a.translations?.[lang];
+    if (!translation) {
+      if (!ai.enabled()) return fail(res, "La traduction n'est pas disponible", 503);
+      if (!ai.allow(req.user.id)) return fail(res, 'Trop de demandes, réessayez plus tard', 429);
+      translation = await ai.translate(a, lang);
+      if (!translation) return fail(res, 'Traduction impossible pour le moment, réessayez', 502);
+      (a.translations = a.translations || {})[lang] = translation;
+      saveDB();
+    }
+    res.json({ success: true, ...translation });
   });
 
   return { ready };

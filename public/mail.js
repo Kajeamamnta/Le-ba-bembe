@@ -141,8 +141,26 @@ async function checkAnnouncements() {
     shownAnnouncement = next.id;
     $m('noticeTitle').textContent = next.title;
     $m('noticeText').textContent = next.text;
+    $m('noticeTranslation').classList.add('hidden');
+    $m('noticeLanguages').classList.add('hidden');
     $m('noticeBox').classList.add('open');
   } catch (e) { console.warn('Annonces :', e.message); }
+}
+// Sans langue choisie : celle du membre ; s'il lit en français, on lui propose les autres
+async function translateNotice(lang) {
+  if (!lang && language === 'fr') return $m('noticeLanguages').classList.toggle('hidden');
+  const id = shownAnnouncement;
+  const show = (title, text) => {
+    $m('noticeTranslatedTitle').textContent = title;
+    $m('noticeTranslatedText').textContent = text;
+    $m('noticeTranslation').classList.remove('hidden');
+    $m('noticeTranslation').scrollIntoView({ block: 'nearest' });
+  };
+  show('', 'Traduction...');
+  try {
+    const r = await apiCall('POST', `/api/announcements/${encodeURIComponent(id)}/translate`, { lang: lang || language });
+    if (shownAnnouncement === id) show(r.title, r.text);
+  } catch (e) { if (shownAnnouncement === id) show('', '❌ ' + e.message); }
 }
 async function closeNotice() {
   $m('noticeBox').classList.remove('open');
