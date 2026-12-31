@@ -1,9 +1,11 @@
 .noel { position: relative; overflow: hidden; isolation: isolate; margin-bottom: 20px; padding: 46px 18px 96px; border-radius: 26px; border: 2px solid rgba(253,224,138,0.55); text-align: center; color: #fff;
-  background: radial-gradient(circle at 50% 0%, rgba(96,165,250,0.35), transparent 55%), linear-gradient(170deg, #0b1a3f, #0f3b2e 62%, #7f1d1d); box-shadow: 0 14px 34px rgba(15,23,42,0.35); }
+  background: radial-gradient(circle at 50% 0%, rgba(96,165,250,0.35), transparent 55%), linear-gradient(170deg, var(--a, #0b1a3f), var(--b, #0f3b2e) 62%, var(--z, #7f1d1d)); box-shadow: 0 14px 34px rgba(15,23,42,0.35); }
 .noel h3.noel-title { font-family: 'Lobster', 'Dancing Script', cursive; font-weight: 400; font-size: clamp(2.4rem, 11.4vw, 3.8rem); line-height: 1.2; margin: 0 0 6px; padding: 0 4px;
   background: linear-gradient(100deg, #f8c94a 30%, #fffbe6 45%, #f8c94a 60%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 3px 2px rgba(0,0,0,0.55)); animation: noel-sheen 6s linear infinite, noel-enter 1.4s ease-out both; }
-.noel-deco { font-size: 1.1rem; color: #fde68a; letter-spacing: 0.5em; margin-bottom: 12px; }
+.noel-deco { font-size: 1.15rem; font-weight: 700; color: #fde68a; margin-bottom: 12px; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+.noel-trees i { font-style: normal; font-size: 2rem; transform-origin: 50% 100%; animation: noel-sway 5s ease-in-out infinite; }
+.noel-trees i:nth-child(even) { animation-delay: -2.5s; }
 .noel p.noel-message { font-family: 'Playfair Display', serif; font-size: clamp(1.25rem, 5.4vw, 1.6rem); line-height: 1.55; min-height: 6.2em; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; max-width: 30em; text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
 .noel button.noel-button { position: relative; z-index: 2; border: none; border-radius: 999px; padding: 13px 26px; font: inherit; font-weight: 700; cursor: pointer; color: #4a1d00; background: linear-gradient(135deg, #fde68a, #f59e0b); animation: noel-pulse 2.8s ease-in-out infinite; }
 .noel-lights { position: absolute; left: 6px; right: 6px; top: 8px; display: flex; justify-content: space-between; border-top: 2px solid rgba(255,255,255,0.3); }
@@ -16,7 +18,11 @@
 .noel-trees circle { animation: noel-blink 3.2s ease-in-out infinite; }
 .noel-trees circle:nth-of-type(2n) { animation-delay: -1.6s; }
 .noel-snow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.noel-snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: 0.7; animation: noel-fall linear infinite; }
+.noel-snow i { position: absolute; border-radius: 50%; font-style: normal; line-height: 1; opacity: 0.7; animation-iteration-count: infinite; animation-timing-function: linear; }
+.noel-snow i.fall { top: -20px !important; animation-name: noel-fall; }
+.noel-snow i.rise { top: 100% !important; animation-name: noel-rise; }
+.noel-snow i.twinkle { animation-name: noel-blink; animation-timing-function: ease-in-out; }
+@keyframes noel-rise { to { transform: translate(-24px, -640px); } }
 @keyframes noel-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 @keyframes noel-sheen { from { background-position: 125% 0; } to { background-position: -125% 0; } }
 @keyframes noel-enter { from { opacity: 0; transform: translateY(-18px) scale(0.9); } to { opacity: 1; transform: none; } }

@@ -102,6 +102,9 @@ Retirer votre photo de profil ?|Unataka kuondoa picha yako ya wasifu?|Remove you
 Photo enregistrée|Picha imehifadhiwa|Photo saved
 Cette image ne peut pas être lue|Picha hii haiwezi kusomeka|This image cannot be read
 Se déconnecter|Ondoka|Sign out
+🌞 Bonne semaine|🌞 Wiki njema|🌞 Have a good week
+🎉 Bon week-end|🎉 Wikendi njema|🎉 Have a good weekend
+🎄 Joyeux Noël|🎄 Noeli njema|🎄 Merry Christmas
 💬 Tchat communautaire|💬 Mazungumzo ya jumuiya|💬 Community chat
 🌍 Général|🌍 Wote|🌍 General
 👨‍👩‍👧 Mon clan|👨‍👩‍👧 Ukoo wangu|👨‍👩‍👧 My clan
