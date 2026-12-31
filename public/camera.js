@@ -193,6 +193,7 @@ function showVideoPreview(file) {
   URL.revokeObjectURL(previewUrl);
   previewUrl = file ? URL.createObjectURL(file) : null;
   $v('videoFx').classList.toggle('hidden', !file);
+  $v('videoCancel').classList.toggle('hidden', !file);
   if (file) $v('videoFxView').src = previewUrl;
   else $v('videoFxView').removeAttribute('src');
   chooseVideoFilter('none');

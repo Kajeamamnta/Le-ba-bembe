@@ -152,7 +152,7 @@ function readDuration(file) {
   });
 }
 
-function sendToCloud(url, form, onProgress) {
+function sendToCloud(url, form, onProgress, onStart) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
@@ -163,7 +163,9 @@ function sendToCloud(url, form, onProgress) {
       xhr.status === 200 ? resolve(data) : reject(new Error(data.error?.message || "L'envoi a échoué"));
     };
     xhr.onerror = () => reject(new Error('Connexion interrompue'));
+    xhr.onabort = () => reject(new Error('Envoi annulé'));
     xhr.send(form);
+    onStart?.(xhr);
   });
 }
 
@@ -173,17 +175,24 @@ async function uploadVideo(event) {
   if (!file) return;
   const button = $v('videoUploadButton');
   const status = $v('videoStatus');
+  const job = videoState.job = (videoState.job || 0) + 1;
+  const cancelled = () => job !== videoState.job; // « Annuler » pendant l'envoi
   button.disabled = true;
+  $v('videoCancel').classList.remove('hidden');
   try {
     if (file.size > videoState.maxMb * 1024 * 1024) throw new Error(`Fichier trop lourd : ${Math.ceil(file.size / 1048576)} Mo (maximum ${videoState.maxMb} Mo).`);
     const duration = await readDuration(file);
     if (duration > videoState.maxSeconds) throw new Error('La vidéo dépasse 30 minutes.');
+    if (cancelled()) return;
     status.textContent = 'Préparation...';
     const { uploadUrl, fields } = await apiCall('POST', '/api/videos/sign');
+    if (cancelled()) return;
     const form = new FormData();
     Object.entries(fields).forEach(([k, v]) => form.append(k, v));
     form.append('file', file);
-    const uploaded = await sendToCloud(uploadUrl, form, p => { status.textContent = `Envoi : ${p} % (gardez la page ouverte)`; });
+    const uploaded = await sendToCloud(uploadUrl, form, p => { status.textContent = `Envoi : ${p} % (gardez la page ouverte)`; }, xhr => { videoState.xhr = xhr; });
+    if (cancelled()) return;
+    $v('videoCancel').classList.add('hidden'); // trop tard pour annuler
     status.textContent = 'Publication...';
     await apiCall('POST', '/api/videos', { publicId: uploaded.public_id, title: $v('videoTitle').value, visibility: $v('videoVisibility').value, filter: videoState.filter });
     $v('videoForm').reset();
@@ -191,8 +200,19 @@ async function uploadVideo(event) {
     status.textContent = '✅ Vidéo publiée';
     await loadVideos();
   } catch (e) {
-    status.textContent = '❌ ' + e.message;
-  } finally { button.disabled = !videoState.ready; }
+    if (!cancelled()) status.textContent = '❌ ' + e.message;
+  } finally { if (!cancelled()) button.disabled = !videoState.ready; }
+}
+
+// Abandonne la vidéo choisie ou l'envoi en cours : rien n'est publié
+function cancelVideo() {
+  videoState.job = (videoState.job || 0) + 1;
+  videoState.xhr?.abort();
+  $v('videoForm').reset();
+  $v('videoVisibility').value = videoState.settings.defaultVisibility;
+  setRecording(null);
+  $v('videoUploadButton').disabled = !videoState.ready;
+  $v('videoStatus').textContent = 'Publication annulée. Rien n’a été publié.';
 }
 
 async function saveVideoSettings() {

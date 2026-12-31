@@ -217,6 +217,8 @@ async function publish() {
   if (!text && !pubState.photos.length) return alert('Écrivez un texte ou ajoutez une photo');
   const status = $v('pubStatus');
   pubState.busy = true;
+  const job = pubState.job = (pubState.job || 0) + 1;
+  const cancelled = () => job !== pubState.job;
   $v('pubButton').disabled = true;
   try {
     const ids = [];
@@ -224,14 +226,17 @@ async function publish() {
       // Une photo déjà envoyée (après un échec) n'est pas renvoyée
       if (!photo.publicId) {
         const { uploadUrl, fields } = await apiCall('POST', '/api/publications/sign');
+        if (cancelled()) return;
         const form = new FormData();
         Object.entries(fields).forEach(([k, v]) => form.append(k, v));
         form.append('file', photo.file);
-        photo.publicId = (await sendToCloud(uploadUrl, form, p => { status.textContent = `Envoi de la photo ${i + 1} : ${p} %`; })).public_id;
+        photo.publicId = (await sendToCloud(uploadUrl, form, p => { status.textContent = `Envoi de la photo ${i + 1} : ${p} %`; }, xhr => { pubState.xhr = xhr; })).public_id;
       }
       ids.push(photo.publicId);
     }
+    if (cancelled()) return;
     status.textContent = 'Publication...';
+    pubState.sending = true; // trop tard pour annuler
     await apiCall('POST', '/api/publications', { text, photos: ids, visibility: $v('pubVisibility').value, style: postStyle });
     $v('pubText').value = '';
     pubState.photos.forEach(p => URL.revokeObjectURL(p.preview));
@@ -241,11 +246,30 @@ async function publish() {
     status.textContent = '✅ Publié. Visible sur l’accueil.';
     await loadPublications();
   } catch (e) {
-    status.textContent = '❌ ' + e.message;
+    if (!cancelled()) status.textContent = '❌ ' + e.message;
   } finally {
-    pubState.busy = false;
-    $v('pubButton').disabled = false;
+    if (!cancelled()) {
+      pubState.busy = pubState.sending = false;
+      $v('pubButton').disabled = false;
+    }
   }
+}
+
+// Vide la publication en préparation (et arrête l'envoi des photos)
+function cancelPublication() {
+  if (pubState.sending) return;
+  if (!pubState.busy && !pubState.photos.length && !$v('pubText').value.trim()) return;
+  if (!confirm('Annuler cette publication ? Le texte et les photos seront retirés.')) return;
+  pubState.job = (pubState.job || 0) + 1;
+  pubState.xhr?.abort();
+  pubState.photos.forEach(p => URL.revokeObjectURL(p.preview));
+  pubState.photos = [];
+  pubState.busy = false;
+  $v('pubButton').disabled = false;
+  $v('pubText').value = '';
+  renderPhotoPreview();
+  resetPostStyle();
+  $v('pubStatus').textContent = 'Publication annulée. Rien n’a été publié.';
 }
 
 function openTab(tab) {
