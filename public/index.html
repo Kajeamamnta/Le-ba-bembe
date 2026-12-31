@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Le Ba Bembe - Communauté Officielle</title>
+<link rel="stylesheet" href="/accueil-noel.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@400;700&family=Lobster&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -854,10 +855,15 @@
         <button onclick="toggleAI()"><i style="background:#8b7cc8">🤖</i>Assistant</button>
       </div>
 
-      <div class="home-card">
-        <h3>🌍 Bienvenue dans la Communauté Ba Bembe</h3>
-        <p>Préserver notre héritage, unir nos familles, transmettre notre histoire aux générations futures.</p>
-        <button class="btn btn-secondary" onclick="showSection('history')">Découvrir notre histoire</button>
+      <div class="noel" id="noel">
+        <div class="noel-snow" aria-hidden="true"></div>
+        <div class="noel-lights" aria-hidden="true"></div>
+        <h3 class="noel-title">Bienvenue dans la Communauté Ba Bembe</h3>
+        <div class="noel-deco" aria-hidden="true">✦❄✦</div>
+        <p class="noel-message">Préserver notre héritage, unir nos familles, transmettre notre histoire aux générations futures.</p>
+        <button class="noel-button" onclick="showSection('history')">Découvrir notre histoire</button>
+        <div class="noel-trees" aria-hidden="true"><svg viewBox="0 0 40 56"><rect x="17" y="46" width="6" height="9" fill="#7c4a21"/><path d="M20 6 32 22H26L36 35H28L39 48H1L12 35H4L14 22H8Z" fill="#22a05a"/><path d="m20 0 2 5 5 .4-4 3.2 1.3 5-4.3-2.8-4.3 2.8 1.3-5-4-3.2 5-.4Z" fill="#fde047"/><circle cx="16" cy="24" r="2" fill="#f87171"/><circle cx="26" cy="32" r="2" fill="#60a5fa"/><circle cx="12" cy="42" r="2" fill="#fde68a"/><circle cx="28" cy="43" r="2" fill="#f9a8d4"/></svg><svg viewBox="0 0 40 56"><rect x="17" y="46" width="6" height="9" fill="#7c4a21"/><path d="M20 6 32 22H26L36 35H28L39 48H1L12 35H4L14 22H8Z" fill="#22a05a"/><path d="m20 0 2 5 5 .4-4 3.2 1.3 5-4.3-2.8-4.3 2.8 1.3-5-4-3.2 5-.4Z" fill="#fde047"/><circle cx="16" cy="24" r="2" fill="#f87171"/><circle cx="26" cy="32" r="2" fill="#60a5fa"/><circle cx="12" cy="42" r="2" fill="#fde68a"/><circle cx="28" cy="43" r="2" fill="#f9a8d4"/></svg><svg viewBox="0 0 40 56"><rect x="17" y="46" width="6" height="9" fill="#7c4a21"/><path d="M20 6 32 22H26L36 35H28L39 48H1L12 35H4L14 22H8Z" fill="#22a05a"/><path d="m20 0 2 5 5 .4-4 3.2 1.3 5-4.3-2.8-4.3 2.8 1.3-5-4-3.2 5-.4Z" fill="#fde047"/><circle cx="16" cy="24" r="2" fill="#f87171"/><circle cx="26" cy="32" r="2" fill="#60a5fa"/><circle cx="12" cy="42" r="2" fill="#fde68a"/><circle cx="28" cy="43" r="2" fill="#f9a8d4"/></svg><svg viewBox="0 0 40 56"><rect x="17" y="46" width="6" height="9" fill="#7c4a21"/><path d="M20 6 32 22H26L36 35H28L39 48H1L12 35H4L14 22H8Z" fill="#22a05a"/><path d="m20 0 2 5 5 .4-4 3.2 1.3 5-4.3-2.8-4.3 2.8 1.3-5-4-3.2 5-.4Z" fill="#fde047"/><circle cx="16" cy="24" r="2" fill="#f87171"/><circle cx="26" cy="32" r="2" fill="#60a5fa"/><circle cx="12" cy="42" r="2" fill="#fde68a"/><circle cx="28" cy="43" r="2" fill="#f9a8d4"/></svg><svg viewBox="0 0 40 56"><rect x="17" y="46" width="6" height="9" fill="#7c4a21"/><path d="M20 6 32 22H26L36 35H28L39 48H1L12 35H4L14 22H8Z" fill="#22a05a"/><path d="m20 0 2 5 5 .4-4 3.2 1.3 5-4.3-2.8-4.3 2.8 1.3-5-4-3.2 5-.4Z" fill="#fde047"/><circle cx="16" cy="24" r="2" fill="#f87171"/><circle cx="26" cy="32" r="2" fill="#60a5fa"/><circle cx="12" cy="42" r="2" fill="#fde68a"/><circle cx="28" cy="43" r="2" fill="#f9a8d4"/></svg></div>
+        <div class="noel-lights bottom" aria-hidden="true"></div>
       </div>
 
       <h2 class="une-title">Publications</h2>
@@ -1602,6 +1608,7 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 <script src="/videos.js"></script>
 <script src="/publications.js"></script>
 <script src="/post-style.js"></script>
+<script src="/accueil-noel.js"></script>
 <script src="/content.js"></script>
 <script src="/wide.js"></script>
 <script src="/camera.js"></script>
