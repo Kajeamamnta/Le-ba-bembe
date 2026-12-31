@@ -38,7 +38,7 @@ function pubFoot(item) {
 
 function pubCard(item, kind) {
   const media = kind === 'video'
-    ? `<video controls playsinline preload="none" poster="${esc(item.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.\w+$/, '.jpg'))}" src="${esc(item.url)}"></video>`
+    ? `<video controls playsinline preload="none" data-filter="${esc(item.filter)}" poster="${esc(item.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.\w+$/, '.jpg'))}" src="${esc(item.url)}"></video>`
     : item.photos.length ? `<div class="pub-photos n${item.photos.length}">${item.photos.map(url => `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Photo" loading="lazy"></a>`).join('')}</div>` : '';
   const text = kind === 'video' ? item.title : item.text;
   const manage = kind === 'post' && item.canDelete
@@ -208,7 +208,7 @@ function removePhoto(index) {
 }
 
 function renderPhotoPreview() {
-  $v('pubPreview').innerHTML = pubState.photos.map((p, i) => `<figure><img src="${p.preview}" alt="Photo choisie"><button type="button" onclick="removePhoto(${i})" aria-label="Retirer">✕</button></figure>`).join('');
+  $v('pubPreview').innerHTML = pubState.photos.map((p, i) => `<figure><img src="${p.preview}" alt="Photo choisie" onclick="editPhoto(${i})"><button type="button" class="photo-fx" onclick="editPhoto(${i})" aria-label="Améliorer">✨</button><button type="button" onclick="removePhoto(${i})" aria-label="Retirer">✕</button></figure>`).join('');
 }
 
 async function publish() {

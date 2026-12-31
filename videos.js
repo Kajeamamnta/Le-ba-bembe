@@ -8,6 +8,8 @@ const cloud = require('./cloud');
 const MAX_SECONDS = 30 * 60;
 // Offre gratuite Cloudinary : 100 Mo par vidéo
 const MAX_MB = Number(process.env.VIDEO_MAX_MB) || 100;
+// Filtres proposés par public/effects.js
+const FILTERS = ['none', 'eclat', 'doux', 'chaud', 'froid', 'vif', 'nb', 'vintage', 'cinema', 'nuit'];
 const VISIBILITIES = ['public', 'private'];
 
 module.exports = function videoRoutes(app, { db, saveDB, authenticate, isCloudReady }) {
@@ -29,6 +31,7 @@ module.exports = function videoRoutes(app, { db, saveDB, authenticate, isCloudRe
     views: v.views || 0,
     likes: v.likes.length, liked: v.likes.includes(u.id),
     saved: v.savedBy.includes(u.id),
+    filter: v.filter || 'none',
     reposts: v.reposts.length, reposted: v.reposts.some(r => r.userId === u.id),
     repostedBy: v.reposts.length ? nameOf(v.reposts[v.reposts.length - 1].userId) : null,
     lastActivity: v.reposts.length ? v.reposts[v.reposts.length - 1].date : v.createdAt,
@@ -89,7 +92,7 @@ module.exports = function videoRoutes(app, { db, saveDB, authenticate, isCloudRe
         id: crypto.randomUUID(), publicId, format: info.format, url: info.secure_url,
         title: text(req.body.title, 120) || 'Sans titre',
         visibility: VISIBILITIES.includes(req.body.visibility) ? req.body.visibility : defaultVisibility(req.user),
-        duration, ownerId: req.user.id, createdAt: new Date().toISOString(),
+        duration, filter: FILTERS.includes(req.body.filter) ? req.body.filter : 'none', ownerId: req.user.id, createdAt: new Date().toISOString(),
         likes: [], savedBy: [], reposts: [], comments: []
       };
       db.videos.push(video);

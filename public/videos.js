@@ -45,7 +45,7 @@ function videoCard(v) {
   const minutes = `${Math.floor(v.duration / 60)}:${String(Math.floor(v.duration % 60)).padStart(2, '0')}`;
   return `
     <div class="card video-card" data-id="${esc(v.id)}" style="cursor:default;">
-      <video controls playsinline preload="none" poster="${esc(poster)}" src="${esc(v.url)}"></video>
+      <video controls playsinline preload="none" data-filter="${esc(v.filter)}" poster="${esc(poster)}" src="${esc(v.url)}"></video>
       <div class="card-content">${videoDetails(v, minutes)}</div>
     </div>`;
 }
@@ -185,7 +185,7 @@ async function uploadVideo(event) {
     form.append('file', file);
     const uploaded = await sendToCloud(uploadUrl, form, p => { status.textContent = `Envoi : ${p} % (gardez la page ouverte)`; });
     status.textContent = 'Publication...';
-    await apiCall('POST', '/api/videos', { publicId: uploaded.public_id, title: $v('videoTitle').value, visibility: $v('videoVisibility').value });
+    await apiCall('POST', '/api/videos', { publicId: uploaded.public_id, title: $v('videoTitle').value, visibility: $v('videoVisibility').value, filter: videoState.filter });
     $v('videoForm').reset();
     setRecording(null);
     status.textContent = '✅ Vidéo publiée';

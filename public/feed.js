@@ -45,7 +45,7 @@ function renderFeed(startId) {
   const action = (name, label, count) => `<button class="feed-btn" data-feed="${name}" aria-label="${label}">${feedIcon(ICONS[name])}<span>${count}</span></button>`;
   scroll.innerHTML = feed.items.map(v => `
     <div class="feed-slide" data-id="${esc(v.id)}">
-      <video playsinline loop preload="none" poster="${esc(v.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.\w+$/, '.jpg'))}" data-src="${esc(v.url)}"></video>
+      <video playsinline loop preload="none" data-filter="${esc(v.filter)}" poster="${esc(v.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.\w+$/, '.jpg'))}" data-src="${esc(v.url)}"></video>
       <div class="feed-paused">▶</div>
       <div class="feed-info"><strong>@${esc(v.author)}</strong><p>${esc(v.title)}</p><small>👁️ ${shortCount(v.views || 0)} vues</small></div>
       <div class="feed-side">
