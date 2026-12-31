@@ -179,7 +179,7 @@ const requireAdmin = (req, res, next) => {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, assistantIA: require('./ai').enabled(), videoStorage: cloudReady, videoStorageProblem: cloudProblem, news: (db.news?.status || []).map(s => ({ source: s.name, articles: s.count, error: s.error })) });
+  res.json({ status: 'ok', message: '🌍 Le Ba Bembe API', users: db.users.length, posts: db.posts.length, assistantIA: require('./ai').enabled(), email: mailFeatures.ready(), videoStorage: cloudReady, videoStorageProblem: cloudProblem, news: (db.news?.status || []).map(s => ({ source: s.name, articles: s.count, error: s.error })) });
 });
 
 // Ce numéro sert-il déjà à un autre membre ?
@@ -397,6 +397,9 @@ app.put('/api/settings', authenticate, requireAdmin, (req, res) => {
   saveDB();
   res.json({ success: true, settings: db.settings });
 });
+
+// MESSAGERIE DE L'ADMINISTRATEUR ET BOÎTES DE DIALOGUE
+const mailFeatures = require('./mail')(app, { db, saveDB, authenticate, requireAdmin });
 
 // ACTUALITÉS, ANNIVERSAIRES, ASSISTANT
 const newsFeatures = newsRoutes(app, { db, saveDB, authenticate, requireAdmin });

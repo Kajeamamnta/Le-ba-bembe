@@ -332,6 +332,20 @@
   .chat-input { background: var(--light); border-top: none; padding: 14px; }
   .chat-input input { border: none; border-radius: 999px; padding: 12px 16px; background: var(--light); box-shadow: var(--inset); }
   .chat-toggle { background: var(--grad); box-shadow: var(--glow); }
+  #noticeBox { display: none; position: fixed; inset: 0; z-index: 10003; background: rgba(10,16,35,0.7); align-items: center; justify-content: center; padding: 20px; }
+  #noticeBox.open { display: flex; }
+  .notice-card { width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; background: var(--light); color: var(--dark); border-radius: 26px; padding: 22px; }
+  .notice-card p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 18px; }
+  .mail-address { margin-bottom: 10px; overflow-wrap: anywhere; }
+  .mail-bar { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .mail-bar .btn { width: auto; flex: 1; }
+  .mail-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; margin-bottom: 10px; padding: 12px 14px; border: none; border-radius: 16px; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); font: inherit; overflow-wrap: anywhere; cursor: pointer; }
+  .mail-item.unread { border-left: 5px solid #2563eb; }
+  .mail-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; }
+  .mail-form label { display: block; margin: 10px 0; font-weight: 600; }
+  .mail-form :is(input:not([type=checkbox]), select, textarea) { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 1px solid #ccd; border-radius: 12px; font: inherit; background: var(--light); color: var(--dark); }
+  .mail-members { max-height: 180px; overflow-y: auto; }
+  .mail-members label { font-weight: 400; margin: 6px 0; }
   .chat-head-btn { background: none; border: none; color: #fff; cursor: pointer; margin-left: 10px; font-size: 1rem; }
   .chat-tabs { display: flex; gap: 6px; padding: 8px; background: var(--light); }
   .chat-tabs button { flex: 1; min-width: 0; border: none; border-radius: 999px; padding: 8px 4px; font: inherit; font-size: 0.8rem; cursor: pointer; background: var(--light); color: var(--dark); box-shadow: var(--raised-sm); }
@@ -796,7 +810,7 @@
     </details>
     <details><summary>📞 Contact</summary>
       <a href="tel:+243000000000">📞 +243 000 000 000</a>
-      <a href="mailto:contact@babembe.com">✉️ contact@babembe.com</a>
+      <a class="site-mail hidden" href="#">✉️</a>
     </details>
     <button type="button" class="btn btn-primary wide-publish" onclick="writePublication()">✍️ Publier</button>
     <div id="adminNav" class="hidden"><a onclick="toggleMenu(false); openAdmin()">⚙️ Administration</a></div>
@@ -1004,10 +1018,18 @@
       <div class="footer-col"><h4>🌍 Le Ba Bembe</h4><p style="color:#ccc;">Communauté officielle du peuple Ba Bembe. Unis par nos racines.</p></div>
       <div class="footer-col"><h4>Navigation</h4><a onclick="showSection('home')">Accueil</a><a onclick="showSection('history')">Histoire</a><a onclick="showSection('genealogy')">Généalogie</a><a onclick="showSection('news')">Actualités</a></div>
       <div class="footer-col"><h4>Communauté</h4><a onclick="showSection('members')">Membres</a><a onclick="showSection('gallery')">Galerie</a><a href="#">Événements</a><a href="#">Contact</a></div>
-      <div class="footer-col"><h4>Contact</h4><a href="#">📧 contact@babembe.com</a><a href="#">📱 +243 000 000 000</a><a href="#">📍 Lubumbashi, RDC</a></div>
+      <div class="footer-col"><h4>Contact</h4><a class="site-mail hidden" href="#">✉️</a><a href="#">📱 +243 000 000 000</a><a href="#">📍 Lubumbashi, RDC</a></div>
     </div>
     <div class="footer-bottom"><p>© 2026 Le Ba Bembe - Tous droits réservés | Conçu avec ❤️ pour notre communauté</p></div>
   </footer>
+</div>
+
+<div id="noticeBox" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" data-no-i18n>
+  <div class="notice-card">
+    <h3 id="noticeTitle"></h3>
+    <p id="noticeText"></p>
+    <button class="btn btn-primary" onclick="closeNotice()">J'ai compris</button>
+  </div>
 </div>
 
 <!-- CHAT & AI WIDGETS -->
@@ -1213,6 +1235,7 @@
       <button class="admin-tab" onclick="showAdminTab('media', this)">🖼️ Médias</button>
       <button class="admin-tab" onclick="showAdminTab('genealogy', this)">🌳 Généalogie</button>
       <button class="admin-tab" onclick="showAdminTab('ai', this)">🤖 IA</button>
+      <button class="admin-tab" onclick="showAdminTab('mail', this); loadMail()">✉️ Messagerie</button>
       <button class="admin-tab" onclick="showAdminTab('settings', this)">⚙️ Paramètres</button>
     </div>
 
@@ -1280,6 +1303,8 @@
       <button class="btn btn-accent" id="aiRefresh" onclick="saveAI(true)" style="margin-top:10px;">🔄 Actualiser maintenant</button>
       <p id="aiStatus" style="margin-top:12px;font-size:0.85em;"></p>
     </div>
+
+    <div class="admin-section" id="admin-mail" data-no-i18n></div>
 
     <div class="admin-section" id="admin-settings">
       <h3>Paramètres généraux</h3>
@@ -1544,7 +1569,7 @@ function openAdmin() {
 function closeAdmin() { document.getElementById('adminPanel').classList.remove('active'); }
 function showAdminTab(tab, btn) {
   document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#adminPanel .admin-content > .admin-tabs .admin-tab').forEach(t => t.classList.remove('active'));
   document.getElementById(`admin-${tab}`).classList.add('active');
   btn.classList.add('active');
   if (tab === 'genealogy') loadFamilies();
@@ -1571,6 +1596,7 @@ document.getElementById('adminPanel').addEventListener('click', function(e) { if
 <script src="/feed.js"></script>
 <script src="/calls.js"></script>
 <script src="/chat.js"></script>
+<script src="/mail.js"></script>
 <script src="/i18n.js"></script>
 <script src="/nav.js"></script>
 </body>
