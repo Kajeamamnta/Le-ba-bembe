@@ -332,10 +332,13 @@
   .chat-input { background: var(--light); border-top: none; padding: 14px; }
   .chat-input input { border: none; border-radius: 999px; padding: 12px 16px; background: var(--light); box-shadow: var(--inset); }
   .chat-toggle { background: var(--grad); box-shadow: var(--glow); }
-  #noticeBox { display: none; position: fixed; inset: 0; z-index: 10003; background: rgba(10,16,35,0.7); align-items: center; justify-content: center; padding: 20px; }
-  #noticeBox.open { display: flex; }
-  .notice-card { width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; background: var(--light); color: var(--dark); border-radius: 26px; padding: 22px; }
-  .notice-card p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 18px; }
+  #noticeBox { display: none; position: fixed; right: 12px; bottom: 100px; z-index: 10003; width: min(300px, calc(100vw - 24px)); }
+  #noticeBox.open { display: block; }
+  .notice-card { max-height: 50vh; overflow-y: auto; background: rgba(15,23,42,0.78); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .notice-card h3 { font-size: 1rem; color: #fff; }
+  .notice-card p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 12px; font-size: 0.9rem; }
+  .notice-card button { display: block; margin-left: auto; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 7px 16px; background: rgba(255,255,255,0.14); color: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+  @media (min-width: 900px) { #noticeBox { bottom: 20px; } }
   .mail-address { margin-bottom: 10px; overflow-wrap: anywhere; }
   .mail-bar { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
   .mail-bar .btn { width: auto; flex: 1; }
@@ -1024,11 +1027,11 @@
   </footer>
 </div>
 
-<div id="noticeBox" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" data-no-i18n>
+<div id="noticeBox" role="dialog" aria-labelledby="noticeTitle" data-no-i18n>
   <div class="notice-card">
     <h3 id="noticeTitle"></h3>
     <p id="noticeText"></p>
-    <button class="btn btn-primary" onclick="closeNotice()">J'ai compris</button>
+    <button onclick="closeNotice()">J'ai compris</button>
   </div>
 </div>
 
