@@ -173,6 +173,8 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
+const { ownerId, isProtected } = require('./admins')({ db, saveDB });
+
 // ============================================================
 // ROUTES API
 // ============================================================
@@ -238,7 +240,8 @@ app.get('/api/auth/me', authenticate, (req, res) => {
 
 // UTILISATEURS
 app.get('/api/users', authenticate, (req, res) => {
-  const users = db.users.map(u => visibleUser(u, req.user));
+  const owner = ownerId();
+  const users = db.users.map(u => ({ ...visibleUser(u, req.user), owner: u.id === owner || undefined }));
   res.json({ success: true, users });
 });
 
@@ -251,7 +254,7 @@ app.get('/api/users/:id', authenticate, (req, res) => {
 app.put('/api/users/:id', authenticate, (req, res) => {
   const user = db.users.find(u => u.id === req.params.id);
   if (!user) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
-  if (req.user.id !== user.id && req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Non autorisé' });
+  if (req.user.id !== user.id && (req.user.role !== 'admin' || isProtected(user, req.user))) return res.status(403).json({ success: false, message: 'Non autorisé' });
   
   // Un membre ne peut pas se donner le rôle admin
   const changes = pick(req.body, ['firstName', 'middleName', 'lastName', 'village', 'clan', 'location', 'birthPlace', 'birthDate']);
@@ -304,14 +307,28 @@ app.put('/api/users/:id', authenticate, (req, res) => {
   Object.assign(user, changes);
   syncUser(user, changed);
   if (req.user.role === 'admin') {
-    if (['admin', 'member'].includes(req.body.role)) user.role = req.body.role;
-    if (typeof req.body.isActive === 'boolean') user.isActive = req.body.isActive;
+    // Le rôle se change uniquement par /api/users/:id/role ; le principal reste toujours actif
+    if (typeof req.body.isActive === 'boolean' && user.id !== ownerId()) user.isActive = req.body.isActive;
   }
   saveDB();
   res.json({ success: true, user: { ...user, password: undefined } });
 });
 
+// Nommer ou retirer un administrateur
+app.put('/api/users/:id/role', authenticate, requireAdmin, (req, res) => {
+  if (req.user.id !== ownerId()) return res.status(403).json({ success: false, message: "Seul l'administrateur principal peut faire cela" });
+  const user = db.users.find(u => u.id === req.params.id);
+  if (!user) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
+  if (user.id === req.user.id) return res.status(400).json({ success: false, message: "L'administrateur principal ne peut pas être retiré" });
+  if (!['admin', 'member'].includes(req.body.role)) return res.status(400).json({ success: false, message: 'Rôle inconnu' });
+  user.role = req.body.role;
+  saveDB();
+  res.json({ success: true });
+});
+
 app.delete('/api/users/:id', authenticate, requireAdmin, (req, res) => {
+  const user = db.users.find(u => u.id === req.params.id);
+  if (user && (user.id === ownerId() || isProtected(user, req.user))) return res.status(403).json({ success: false, message: 'Cet administrateur ne peut pas être supprimé' });
   db.users = db.users.filter(u => u.id !== req.params.id);
   saveDB();
   res.json({ success: true, message: 'Utilisateur supprimé' });
@@ -393,7 +410,8 @@ app.get('/api/settings', authenticate, requireAdmin, (req, res) => {
 });
 
 app.put('/api/settings', authenticate, requireAdmin, (req, res) => {
-  Object.assign(db.settings, req.body);
+  const { ownerId: ignored, ...settings } = req.body; // le principal ne se change pas d'ici
+  Object.assign(db.settings, settings);
   saveDB();
   res.json({ success: true, settings: db.settings });
 });

@@ -371,6 +371,7 @@
   .data-table th { background: var(--grad); }
   .data-table td { border-bottom: 1px solid rgba(160,172,196,0.35); }
 
+  .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
   /* Formulaire famille (admin) */
   .family-form { background: var(--light); border-radius: 22px; padding: 20px; margin: 10px 0 20px; box-shadow: var(--raised-sm); }
   .family-form h4 { color: var(--dark); margin-bottom: 14px; }
@@ -1314,6 +1315,12 @@
     </div>
 
     <div class="admin-section active" id="admin-users">
+      <h3>👑 Administrateurs</h3>
+      <div id="adminList"></div>
+      <div id="adminAdd" class="hidden">
+        <div class="form-group"><label>Ajouter un administrateur</label><select id="adminSelect"></select></div>
+        <button type="button" class="btn btn-primary" style="width:100%;margin-bottom:20px;" onclick="setRole(document.getElementById('adminSelect').value, 'admin')">➕ Nommer administrateur</button>
+      </div>
       <h3>Gestion des membres</h3>
       <button class="btn btn-accent" style="margin:15px 0;">➕ Ajouter un membre</button>
       <table class="data-table">
@@ -1563,7 +1570,35 @@ async function saveProfile(event) {
 function loadUsersTable() {
   document.getElementById('usersTable').innerHTML = users.map(u => `
     <tr><td>${esc(u.name)}</td><td>${esc(u.email || u.phone || '')}</td><td>${esc(u.village)}</td>
-    <td>${u.role === 'admin' ? '<span class="admin-badge">Admin</span>' : 'Membre'}</td><td>-</td></tr>`).join('');
+    <td>${u.role === 'admin' ? `<span class="admin-badge">${u.owner ? 'Admin principal' : 'Admin'}</span>` : 'Membre'}</td><td>-</td></tr>`).join('');
+  loadAdmins();
+}
+
+// Liste des administrateurs ; seul le principal peut en ajouter ou en retirer
+const iAmOwner = () => users.some(u => u.id === currentUser.id && u.owner);
+function loadAdmins() {
+  const admins = users.filter(u => u.role === 'admin');
+  document.getElementById('adminList').innerHTML = admins.map(u => `
+    <div class="admin-row"><span>${esc(u.name)} <span class="admin-badge">${u.owner ? 'Principal' : 'Admin'}</span></span>
+    ${iAmOwner() && !u.owner ? `<button type="button" class="btn btn-danger" data-role="member" data-id="${esc(u.id)}">✕ Retirer</button>` : ''}</div>`).join('');
+  document.getElementById('adminAdd').classList.toggle('hidden', !iAmOwner());
+  document.getElementById('adminSelect').innerHTML = '<option value="">Choisir un membre...</option>' + users.filter(u => u.role !== 'admin')
+    .sort((a, b) => a.name.localeCompare(b.name)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+}
+
+async function setRole(id, role) {
+  const user = users.find(u => u.id === id);
+  if (!user) return alert('Choisissez un membre');
+  const question = role === 'admin'
+    ? `Nommer ${user.name} administrateur ? Cette personne verra les coordonnées des membres et la messagerie, et pourra gérer le site.`
+    : `Retirer ${user.name} des administrateurs ? Son compte de membre reste.`;
+  if (!confirm(question)) return;
+  try {
+    await apiCall('PUT', `/api/users/${encodeURIComponent(id)}/role`, { role });
+    users = (await apiCall('GET', '/api/users')).users.map(withName);
+    loadMembers();
+    loadUsersTable();
+  } catch (e) { alert('❌ ' + e.message); }
 }
 
 const SECTION_TITLES = { home: 'Accueil', history: 'Histoire', genealogy: 'Arbre généalogique', news: 'Actualités', gallery: 'Galerie', videos: 'Mes Publications', members: 'Membres' };
@@ -1659,6 +1694,10 @@ async function apiCall(method, url, body) {
 }
 
 document.getElementById('adminPanel').addEventListener('click', function(e) { if (e.target === this) closeAdmin(); });
+document.getElementById('adminList').addEventListener('click', e => {
+  const button = e.target.closest('[data-role]');
+  if (button) setRole(button.dataset.id, button.dataset.role);
+});
 </script>
 <script src="/genealogy.js"></script>
 <script src="/videos.js"></script>
