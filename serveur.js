@@ -461,9 +461,9 @@ callFeatures(app, io, { db, authenticate, chat, isCloudReady: () => cloudReady, 
 // ============================================================
 // ROUTE PRINCIPALE (sert le frontend)
 // ============================================================
-// Page Histoire du clan : views/histoire.ejs, avec le thème choisi par le visiteur
-app.get('/histoire', (req, res) => {
-  const page = fs.readFileSync(path.join(__dirname, 'views', 'histoire.ejs'), 'utf8')
+// Pages du clan (views/*.ejs), avec le thème choisi par le visiteur
+app.get(['/histoire', '/galerie'], (req, res) => {
+  const page = fs.readFileSync(path.join(__dirname, 'views', `${req.path.split('/')[1].toLowerCase()}.ejs`), 'utf8')
     .replace('<%= currentTheme %>', 'terre_ancestrale')
     .replace('<html lang="fr">', '<html lang="fr" data-theme="terre_ancestrale">')
     .replace('</head>', `<script>

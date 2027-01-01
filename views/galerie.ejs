@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galerie Mémoire & Patrimoine - Ba Bembe</title>
+    <link rel="stylesheet" href="/css/themes/<%= currentTheme %>.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Georgia', serif; line-height: 1.6; color: var(--text, #2C1810); background: var(--background, #FDF5E6); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .hero-section { background: linear-gradient(135deg, var(--primary, #8B4513) 0%, var(--secondary, #D2691E) 100%); color: white; padding: 60px 20px; text-align: center; border-bottom: 4px solid var(--gold, #DAA520); }
+        .hero-section h1 { font-size: 2.5rem; margin-bottom: 15px; }
+        .hero-section .subtitle { font-size: 1.2rem; font-style: italic; opacity: 0.95; }
+        .ornament { font-size: 2rem; color: var(--gold, #DAA520); margin-top: 20px; }
+        .intro-section { padding: 40px 0; text-align: center; }
+        .intro-text { font-size: 1.1rem; line-height: 1.8; max-width: 800px; margin: 0 auto; text-align: justify; }
+        .gallery-section { padding: 40px 0; }
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; margin-top: 30px; }
+        .gallery-card { background: var(--card-bg, #FFFFFF); border: 2px solid var(--border, #D2B48C); border-radius: 12px; overflow: hidden; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .gallery-card:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+        .gallery-image { height: 200px; background: linear-gradient(135deg, var(--primary, #8B4513) 0%, var(--secondary, #D2691E) 100%); display: flex; align-items: center; justify-content: center; font-size: 5rem; color: var(--gold, #DAA520); }
+        .gallery-content { padding: 25px; }
+        .gallery-content h3 { color: var(--primary, #8B4513); margin-bottom: 15px; font-size: 1.4rem; }
+        .gallery-content p { color: var(--text, #2C1810); font-size: 0.95rem; line-height: 1.6; margin-bottom: 15px; }
+        .gallery-meta { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--secondary, #D2691E); }
+        .gallery-meta span { display: flex; align-items: center; gap: 5px; }
+        .cta-section { background: linear-gradient(135deg, var(--primary, #8B4513) 0%, var(--secondary, #D2691E) 100%); color: white; padding: 60px 20px; text-align: center; margin: 40px 0; }
+        .cta-section h2 { font-size: 2rem; margin-bottom: 20px; }
+        .cta-section p { font-size: 1.1rem; margin-bottom: 20px; max-width: 800px; margin-left: auto; margin-right: auto; }
+        .btn-primary { display: inline-block; background: var(--gold, #DAA520); color: var(--text, #2C1810); padding: 15px 40px; border-radius: 30px; text-decoration: none; font-weight: bold; font-size: 1.1rem; transition: transform 0.3s ease; margin-top: 20px; }
+        .btn-primary:hover { transform: scale(1.05); }
+        .btn-primary i { margin-right: 10px; }
+        .footer { background: var(--primary, #8B4513); color: white; padding: 40px 20px; text-align: center; border-top: 4px solid var(--gold, #DAA520); }
+        .footer-content { max-width: 800px; margin: 0 auto; }
+        .author-info h4 { font-size: 1.5rem; margin-bottom: 10px; color: var(--gold, #DAA520); }
+        .author-info p { margin: 5px 0; }
+        .location { font-style: italic; opacity: 0.9; }
+        .footer-quote { margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.3); }
+        .footer-quote p { font-style: italic; font-size: 1.1rem; }
+        .footer-bottom { margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.3); font-size: 0.9rem; }
+        @media (max-width: 768px) { .hero-section h1 { font-size: 1.8rem; } .hero-section .subtitle { font-size: 1rem; } .gallery-grid { grid-template-columns: 1fr; } .gallery-card { padding: 20px; } }
+    </style>
+</head>
+<body>
+    <section class="hero-section">
+        <div class="container">
+            <h1>Galerie Mémoire & Patrimoine</h1>
+            <p class="subtitle">Un peuple sans mémoire est un peuple sans avenir. Préservons nos racines pour éclairer demain.</p>
+            <div class="ornament">❖</div>
+        </div>
+    </section>
+
+    <section class="intro-section">
+        <div class="container">
+            <p class="intro-text">Un héritage ne se limite pas aux terres, aux biens matériels ou aux noms transmis de génération en génération. Il comprend également une histoire, une identité, une culture, des valeurs, des expériences et une mémoire collective. Cette galerie est un pont entre nos ancêtres, notre génération et celles qui viendront après nous.</p>
+        </div>
+    </section>
+
+    <section class="gallery-section">
+        <div class="container">
+            <div class="gallery-grid">
+                <div class="gallery-card">
+                    <div class="gallery-image"><i class="fas fa-mountain"></i></div>
+                    <div class="gallery-content">
+                        <h3>Lieux de Mémoire et Migrations</h3>
+                        <p>Retracer le parcours du clan depuis ses origines. Documenter les circonstances de l'arrivée à Nundu, l'histoire de l'occupation des terres dans le Groupement Babungwe Nord, et les étapes de la migration vers Lweba, Ujiji, Kigoma, Zache et Kazinga.</p>
+                        <div class="gallery-meta"><span><i class="fas fa-map-marker-alt"></i> Nundu, Lweba, Ujiji, Kigoma</span><span><i class="fas fa-images"></i> 0 photos</span></div>
+                    </div>
+                </div>
+                <div class="gallery-card">
+                    <div class="gallery-image"><i class="fas fa-users"></i></div>
+                    <div class="gallery-content">
+                        <h3>Racines et Liens (Généalogie)</h3>
+                        <p>Reconstituer les liens de parenté entre les différentes générations. Identifier les ancêtres fondateurs, établir les liens entre les descendants et préserver la mémoire des personnes ayant marqué l'histoire du clan.</p>
+                        <div class="gallery-meta"><span><i class="fas fa-tree"></i> Arbres généalogiques</span><span><i class="fas fa-images"></i> 0 photos</span></div>
+                    </div>
+                </div>
+                <div class="gallery-card">
+                    <div class="gallery-image"><i class="fas fa-mask"></i></div>
+                    <div class="gallery-content">
+                        <h3>Patrimoine Culturel et Spirituel</h3>
+                        <p>Préserver les coutumes, traditions, langues, croyances et valeurs familiales. Conserver cette mémoire culturelle et spirituelle pour permettre aux nouvelles générations de comprendre les transformations qui ont façonné notre communauté.</p>
+                        <div class="gallery-meta"><span><i class="fas fa-music"></i> Danses, rites, cérémonies</span><span><i class="fas fa-images"></i> 0 photos</span></div>
+                    </div>
+                </div>
+                <div class="gallery-card">
+                    <div class="gallery-image"><i class="fas fa-book"></i></div>
+                    <div class="gallery-content">
+                        <h3>Archives et Documents</h3>
+                        <p>Notre recherche s'appuie sur les témoignages, les traditions orales, les documents historiques et les archives disponibles, afin de distinguer les faits établis des récits qui nécessitent encore des vérifications.</p>
+                        <div class="gallery-meta"><span><i class="fas fa-file-alt"></i> Documents historiques</span><span><i class="fas fa-images"></i> 0 photos</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section">
+        <div class="container">
+            <h2>Contribuez à Notre Mémoire Collective</h2>
+            <p>La richesse de cette galerie dépendra de la contribution de tous ceux qui accepteront de partager ce qu'ils savent et de participer à cette œuvre de préservation. Partagez vos photos, documents et témoignages.</p>
+            <a href="/contact" class="btn-primary"><i class="fas fa-upload"></i> Partager vos documents</a>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="author-info">
+                    <h4>Demoul Mlongecha M. Wa Mtembwa</h4>
+                    <p>Auteur de l'ouvrage</p>
+                    <p class="location">Fait à Nakivale - Le 30 juin 2027</p>
+                </div>
+                <div class="footer-quote"><p>"Que ce livre soit ainsi un pont entre nos ancêtres, notre génération et celles qui viendront après nous."</p></div>
+            </div>
+            <div class="footer-bottom"><p>&copy; 2027 Communauté Ba Bembe. Tous droits réservés.</p></div>
+        </div>
+    </footer>
+</body>
+</html>
