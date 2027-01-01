@@ -748,6 +748,12 @@
 <link rel="stylesheet" href="/css/themes/nuit_etoilee.css">
 <link rel="stylesheet" href="/css/themes/soleil_levant.css">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
+<script>
+// Sans choix personnel, le membre voit le thème du site
+fetch('/api/settings/theme').then(r => r.json()).then(d => {
+  if (d.theme && !localStorage.getItem('theme')) { document.documentElement.dataset.theme = d.theme; window.markChoices?.(); }
+}).catch(() => {});
+</script>
 </head>
 <body class="on-home">
 
@@ -865,7 +871,7 @@
       <a class="site-mail hidden" href="#">✉️</a>
     </details>
     <button type="button" class="btn btn-primary wide-publish" onclick="writePublication()">✍️ Publier</button>
-    <div id="adminNav" class="hidden"><a onclick="toggleMenu(false); openAdmin()">⚙️ Administration</a></div>
+    <div id="adminNav" class="hidden"><a onclick="toggleMenu(false); openAdmin()">⚙️ Administration</a><a href="/theme-selector">🎨 Thème du site</a></div>
   </nav>
 
   <aside id="aside" aria-label="Membres et actualités">

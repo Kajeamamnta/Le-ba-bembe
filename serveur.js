@@ -461,20 +461,42 @@ callFeatures(app, io, { db, authenticate, chat, isCloudReady: () => cloudReady, 
 // ============================================================
 // ROUTE PRINCIPALE (sert le frontend)
 // ============================================================
-// Pages du clan (views/*.ejs), avec le thème choisi par le visiteur
-app.get(['/histoire', '/galerie'], (req, res) => {
-  const page = fs.readFileSync(path.join(__dirname, 'views', `${req.path.split('/')[1].toLowerCase()}.ejs`), 'utf8')
-    .replace('<%= currentTheme %>', 'terre_ancestrale')
-    .replace('<html lang="fr">', '<html lang="fr" data-theme="terre_ancestrale">')
-    .replace('</head>', `<script>
-  try {
+// Thème du site : choisi par un administrateur, pour ceux qui n'en ont pas choisi un eux-mêmes
+const SITE_THEMES = ['terre_ancestrale', 'or_royal', 'savane_moderne', 'nuit_etoilee', 'soleil_levant'];
+app.get('/api/settings/theme', (req, res) => res.json({ success: true, theme: db.settings.theme || null }));
+app.post('/api/settings/theme', authenticate, requireAdmin, (req, res) => {
+  if (!SITE_THEMES.includes(req.body.theme)) return res.status(400).json({ success: false, message: 'Thème inconnu' });
+  db.settings.theme = req.body.theme;
+  saveDB();
+  res.json({ success: true, theme: db.settings.theme });
+});
+
+// Pages du clan (views/*.ejs)
+app.get(['/histoire', '/galerie', '/theme-selector'], (req, res) => {
+  const name = req.path.split('/')[1].toLowerCase();
+  const theme = SITE_THEMES.includes(db.settings.theme) ? db.settings.theme : 'terre_ancestrale';
+  // Sur les pages à lire, le choix personnel passe avant ; la page de sélection montre le thème du site
+  const script = name === 'theme-selector'
+    ? `// Joint la session de l'administrateur à l'enregistrement
+  const send = window.fetch.bind(window);
+  window.fetch = (url, options = {}) => {
+    let token = null;
+    try { token = localStorage.getItem('session'); } catch {}
+    return send(url, { ...options, headers: { ...options.headers, Authorization: 'Bearer ' + token } });
+  };`
+    : `try {
     let t = localStorage.getItem('theme');
     if (t === 'dark') t = 'nuit_etoilee';
-    if (['or_royal', 'savane_moderne', 'nuit_etoilee', 'soleil_levant'].includes(t)) {
+    if (${JSON.stringify(SITE_THEMES)}.includes(t)) {
       document.documentElement.dataset.theme = t;
       document.querySelector('link[href^="/css/themes/"]').href = '/css/themes/' + t + '.css';
     }
-  } catch {}
+  } catch {}`;
+  const page = fs.readFileSync(path.join(__dirname, 'views', `${name}.ejs`), 'utf8')
+    .replaceAll('<%= currentTheme %>', theme)
+    .replace('<html lang="fr">', `<html lang="fr" data-theme="${theme}">`)
+    .replace('</head>', `<script>
+  ${script}
 </script>
 </head>`);
   res.type('html').send(page);
