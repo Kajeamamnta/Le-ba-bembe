@@ -1,5 +1,10 @@
 /* THÈME : SAVANE MODERNE */
 :root[data-theme="savane_moderne"] {
+    --background: #FAF0E6;
+    --text: #2F4F4F;
+    --card-bg: #FFFFFF;
+    --border: #8FBC8F;
+    --gold: #DAA520;
     --primary: #556B2F;
     --secondary: #8FBC8F;
     --accent: #87CEEB;

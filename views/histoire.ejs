@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histoire du Clan Babúngwe Bashi Nundu - Ba Bembe</title>
+    <link rel="stylesheet" href="/css/themes/<%= currentTheme %>.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Georgia', serif; line-height: 1.6; color: var(--text, #2C1810); background: var(--background, #FDF5E6); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .hero-section { background: linear-gradient(135deg, var(--primary, #8B4513) 0%, var(--secondary, #D2691E) 100%); color: white; padding: 60px 20px; text-align: center; border-bottom: 4px solid var(--gold, #DAA520); }
+        .hero-section h1 { font-size: 2.5rem; margin-bottom: 15px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .hero-section .subtitle { font-size: 1.2rem; font-style: italic; opacity: 0.95; }
+        .ornament { font-size: 2rem; color: var(--gold, #DAA520); margin-top: 20px; }
+        .content-section { padding: 40px 0; }
+        .section-title { font-size: 2rem; color: var(--primary, #8B4513); border-bottom: 3px solid var(--gold, #DAA520); padding-bottom: 10px; margin-bottom: 30px; }
+        .intro-text { font-size: 1.1rem; line-height: 1.8; margin-bottom: 20px; text-align: justify; }
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 30px 0; }
+        .card { background: var(--card-bg, #FFFFFF); border: 2px solid var(--border, #D2B48C); border-radius: 12px; padding: 25px; text-align: center; transition: transform 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+        .card-icon { font-size: 3rem; color: var(--gold, #DAA520); margin-bottom: 15px; }
+        .card h3 { color: var(--primary, #8B4513); margin-bottom: 10px; font-size: 1.3rem; }
+        .card p { color: var(--text, #2C1810); font-size: 0.95rem; }
+        .dimensions-section { background: var(--background, #FDF5E6); padding: 50px 0; }
+        .dimensions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; margin-top: 30px; }
+        .dimension-card { background: var(--card-bg, #FFFFFF); border: 2px solid var(--border, #D2B48C); border-radius: 12px; padding: 30px; transition: transform 0.3s ease; }
+        .dimension-card:hover { transform: translateY(-5px); }
+        .dimension-icon { font-size: 4rem; color: var(--gold, #DAA520); margin-bottom: 20px; text-align: center; }
+        .dimension-card h3 { color: var(--primary, #8B4513); margin-bottom: 15px; font-size: 1.5rem; }
+        .dimension-card ul { list-style: none; padding-left: 0; }
+        .dimension-card ul li { padding: 8px 0; padding-left: 25px; position: relative; }
+        .dimension-card ul li:before { content: "✓"; position: absolute; left: 0; color: var(--accent, #228B22); font-weight: bold; }
+        .objectives-list { list-style: none; padding: 0; }
+        .objectives-list li { padding: 12px 0; padding-left: 30px; position: relative; border-bottom: 1px solid var(--border, #D2B48C); }
+        .objectives-list li:before { content: "▸"; position: absolute; left: 0; color: var(--gold, #DAA520); font-size: 1.2rem; }
+        .objectives-list li strong { color: var(--primary, #8B4513); }
+        .cta-section { background: linear-gradient(135deg, var(--primary, #8B4513) 0%, var(--secondary, #D2691E) 100%); color: white; padding: 60px 20px; text-align: center; margin: 40px 0; }
+        .cta-section h2 { font-size: 2rem; margin-bottom: 20px; }
+        .cta-section p { font-size: 1.1rem; margin-bottom: 20px; max-width: 800px; margin-left: auto; margin-right: auto; }
+        .btn-primary { display: inline-block; background: var(--gold, #DAA520); color: var(--text, #2C1810); padding: 15px 40px; border-radius: 30px; text-decoration: none; font-weight: bold; font-size: 1.1rem; transition: transform 0.3s ease; margin-top: 20px; }
+        .btn-primary:hover { transform: scale(1.05); }
+        .btn-primary i { margin-right: 10px; }
+        .footer { background: var(--primary, #8B4513); color: white; padding: 40px 20px; text-align: center; border-top: 4px solid var(--gold, #DAA520); }
+        .footer-content { max-width: 800px; margin: 0 auto; }
+        .author-info h4 { font-size: 1.5rem; margin-bottom: 10px; color: var(--gold, #DAA520); }
+        .author-info p { margin: 5px 0; }
+        .location { font-style: italic; opacity: 0.9; }
+        .footer-quote { margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.3); }
+        .footer-quote p { font-style: italic; font-size: 1.1rem; }
+        .footer-bottom { margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.3); font-size: 0.9rem; }
+        .subsection { margin: 30px 0; padding: 20px; background: var(--card-bg, #FFFFFF); border-left: 4px solid var(--gold, #DAA520); border-radius: 8px; }
+        .subsection h3 { color: var(--primary, #8B4513); margin-bottom: 15px; font-size: 1.4rem; }
+        @media (max-width: 768px) { .hero-section h1 { font-size: 1.8rem; } .hero-section .subtitle { font-size: 1rem; } .section-title { font-size: 1.5rem; } .cards-grid, .dimensions-grid { grid-template-columns: 1fr; } .card, .dimension-card { padding: 20px; } }
+    </style>
+</head>
+<body>
+    <section class="hero-section">
+        <div class="container">
+            <h1>Histoire du Clan Babúngwe Bashi Nundu</h1>
+            <p class="subtitle">Honorer notre passé, comprendre notre présent et préserver notre héritage pour les générations futures</p>
+            <div class="ornament">❖</div>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="container">
+            <h2 class="section-title">Avant-Propos</h2>
+            <p class="intro-text">
+                <strong>Pourquoi écrire l'histoire du clan de "Babúngwe Bashi Nundu" ?</strong><br><br>
+                Il arrive dans la vie d'une communauté qu'une génération ressente le besoin de s'arrêter, de regarder son passé et de s'interroger sur ses origines, son identité et son avenir. Cette démarche n'est pas simplement un retour vers le passé ; elle constitue une nécessité pour comprendre le présent et préparer les générations futures.<br><br>
+                C'est dans cet esprit que j'ai entrepris la rédaction de cet ouvrage consacré à l'histoire du clan de "Babúngwe Bashi Nundu".<br><br>
+                L'idée de ce livre est née d'une préoccupation profonde : celle de voir notre histoire, nos origines, nos traditions, nos liens de parenté et une partie de notre mémoire collective progressivement tomber dans l'oubli.<br><br>
+                Au fil du temps, les générations se succèdent, les anciens disparaissent, les familles se dispersent et les souvenirs s'effacent. Des connaissances autrefois transmises oralement d'une génération à l'autre risquent de disparaître avec ceux qui les détiennent, lorsqu'elles ne sont ni recueillies, ni documentées, ni transmises.<br><br>
+                Il devient alors nécessaire de prendre des initiatives pour préserver cette mémoire avant qu'il ne soit trop tard.<br><br>
+                Je suis convaincu que connaître ses origines est une démarche fondamentale dans la construction de l'identité individuelle et collective. Un membre d'un clan devrait pouvoir répondre à des questions aussi essentielles que celles-ci : d'où viennent nos ancêtres ? Qui étaient-ils ? Où vivaient-ils ? Pourquoi ont-ils migré ? Comment ont-ils survécu ? Comment se sont-ils établis sur les terres que nous considérons aujourd'hui comme notre héritage ancestral ?<br><br>
+                Ces interrogations constituent le point de départ de cette recherche.
+            </p>
+        </div>
+    </section>
+
+    <section class="content-section" style="background: var(--card-bg, #FFFFFF); padding: 50px 0;">
+        <div class="container">
+            <h2 class="section-title">Les 8 Piliers de Notre Démarche</h2>
+            <div class="cards-grid">
+                <div class="card"><div class="card-icon"><i class="fas fa-shield-alt"></i></div><h3>1. Préserver la Mémoire</h3><p>Préserver la mémoire de nos ancêtres et rendre hommage aux générations qui nous ont précédés. Leur histoire mérite d'être recueillie, examinée, organisée et conservée.</p></div>
+                <div class="card"><div class="card-icon"><i class="fas fa-tree"></i></div><h3>2. Reconstituer la Généalogie</h3><p>Reconstituer l'arbre généalogique du clan de Bashi Nundu, identifier les ancêtres, leurs descendants et documenter les générations successives.</p></div>
+                <div class="card"><div class="card-icon"><i class="fas fa-map-marked-alt"></i></div><h3>3. Histoire Territoriale</h3><p>Comprendre notre rapport à la terre, les migrations, les installations et les délimitations territoriales au sein du groupement Babungwe Nord.</p></div>
+                <div class="card"><div class="card-icon"><i class="fas fa-hands-helping"></i></div><h3>4. Comprendre la Dislocation</h3><p>Examiner les causes des séparations familiales, notamment l'établissement à Lweba, et favoriser la réconciliation entre les branches du clan.</p></div>
+                <div class="card"><div class="card-icon"><i class="fas fa-landmark"></i></div><h3>5. Patrimoine Culturel</h3><p>Préserver nos coutumes, traditions, langue, croyances, pratiques matrimoniales, règles de succession et organisation sociale.</p></div>
+                <div class="card"><div class="card-icon"><i class="fas fa-search"></i></div><h3>6. Recherche de la Vérité</h3><p>Une démarche collective fondée sur l'honnêteté, l'impartialité et le respect de toutes les personnes concernées.</p></div>
+                <div class="card"><div class="card-icon"><i class="fas fa-book-open"></i></div><h3>7. Héritage à Transmettre</h3><p>Transmettre aux générations futures notre histoire, identité, culture, valeurs et mémoire collective.</p></div>
+                <div class="card"><div class="card-icon"><i class="fas fa-star"></i></div><h3>8. Espérance pour l'Avenir</h3><p>Renforcer les relations familiales, restaurer les liens fragilisés et construire un avenir plus uni pour le clan.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="container">
+            <h2 class="section-title">Présentation Générale de l'Ouvrage</h2>
+            <div class="subsection">
+                <h3>1. Nature et Objet de l'Ouvrage</h3>
+                <p>Le présent ouvrage est consacré à l'histoire, à la généalogie et au patrimoine culturel du clan de Bashi Nundu. Il est né de la volonté de préserver la mémoire de nos ancêtres, de reconstituer notre parcours historique et de transmettre aux générations futures les connaissances relatives à notre identité familiale et communautaire.</p>
+                <p style="margin-top: 15px;">Il ne s'agit pas simplement de raconter quelques événements du passé ou de dresser une liste de noms de famille. Notre ambition est de mener une réflexion approfondie sur les origines du clan, les circonstances de ses migrations, les conditions de sa survie, son établissement à Nundu, son évolution au sein du Groupement Babungwe Nord, ainsi que les différentes étapes qui ont marqué son histoire jusqu'à nos jours.</p>
+            </div>
+            <div class="subsection">
+                <h3>2. Objectif Général</h3>
+                <p>Reconstituer, documenter et préserver l'histoire du clan de Bashi Nundu, depuis ses origines jusqu'à son évolution actuelle, afin de sauvegarder son identité, de clarifier son héritage historique et foncier, de renforcer la connaissance de ses liens généalogiques et de contribuer à la réconciliation entre ses différentes branches.</p>
+            </div>
+            <div class="subsection">
+                <h3>3. Objectifs Spécifiques</h3>
+                <ul class="objectives-list">
+                    <li><strong>1.</strong> Rechercher et établir les origines du clan : identifier le lieu d'origine, la ville ancestrale, les collines d'origine et les premières générations connues.</li>
+                    <li><strong>2.</strong> Reconstituer l'histoire des migrations : comprendre les raisons qui ont poussé nos ancêtres à quitter leur territoire d'origine, les itinéraires empruntés et les difficultés rencontrées.</li>
+                    <li><strong>3.</strong> Documenter l'établissement à Nundu : retracer les circonstances de leur arrivée, les conditions de leur installation et les événements qui ont marqué leur enracinement.</li>
+                    <li><strong>4.</strong> Éclairer l'histoire des terres ancestrales : rechercher comment nos ancêtres ont occupé, acquis, reçu ou transmis les terres associées au clan dans le Groupement Babungwe Nord.</li>
+                    <li><strong>5.</strong> Préserver le patrimoine culturel : recueillir les informations relatives aux coutumes, traditions, langues, croyances, pratiques religieuses et valeurs de nos ancêtres.</li>
+                    <li><strong>6.</strong> Reconstituer la généalogie familiale : identifier les ancêtres, leurs descendants, les différentes générations et les branches qui composent le clan.</li>
+                    <li><strong>7.</strong> Comprendre la dislocation familiale : examiner les causes lointaines et immédiates des divisions, les circonstances de l'établissement à Lweba.</li>
+                    <li><strong>8.</strong> Favoriser la réconciliation : contribuer à une meilleure compréhension du passé, encourager le dialogue et promouvoir des relations fraternelles.</li>
+                    <li><strong>9.</strong> Transmettre l'héritage aux générations futures : mettre à disposition des enfants, petits-enfants et générations à venir une référence historique et généalogique.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="dimensions-section">
+        <div class="container">
+            <h2 class="section-title">Les Trois Dimensions Fondamentales de l'Ouvrage</h2>
+            <div class="dimensions-grid">
+                <div class="dimension-card">
+                    <div class="dimension-icon"><i class="fas fa-book"></i></div>
+                    <h3>4.1 Dimension Historique</h3>
+                    <p>Retracer le parcours du clan depuis ses origines jusqu'à son établissement et son évolution à Nundu centre, à Lweba, dans la ville de Ujiji en Tanzanie, dans le quartier Kiberizi dans la ville de Kigoma en Tanzanie, dans les villages de Zache et Kazinga au bord du lac Tanganyika en Tanzanie.</p>
+                    <ul>
+                        <li>Le territoire d'origine et les collines ancestrales</li>
+                        <li>Les circonstances et les raisons des migrations</li>
+                        <li>Les itinéraires suivis par les ancêtres</li>
+                        <li>Les conditions de leur survie</li>
+                        <li>Leur arrivée et leur établissement à Nundu</li>
+                        <li>L'histoire de leur occupation et de la transmission des terres</li>
+                        <li>Les événements ayant marqué l'évolution du clan</li>
+                        <li>Les circonstances de la dislocation familiale et de l'établissement à Lweba</li>
+                    </ul>
+                </div>
+                <div class="dimension-card">
+                    <div class="dimension-icon"><i class="fas fa-users"></i></div>
+                    <h3>4.2 Dimension Généalogique</h3>
+                    <p>Reconstituer les liens de parenté entre les différentes générations du clan. La généalogie sera établie avec prudence, sur la base des informations recueillies et vérifiées auprès des familles concernées.</p>
+                    <ul>
+                        <li>Identifier les ancêtres fondateurs et les premières générations connues</li>
+                        <li>Établir les liens entre les parents, les enfants et les descendants</li>
+                        <li>Identifier les différentes branches familiales</li>
+                        <li>Reconstituer les successions générationnelles</li>
+                        <li>Élaborer un arbre généalogique général du clan</li>
+                        <li>Préserver la mémoire des personnes ayant marqué son histoire</li>
+                    </ul>
+                </div>
+                <div class="dimension-card">
+                    <div class="dimension-icon"><i class="fas fa-gem"></i></div>
+                    <h3>4.3 Dimension Patrimoniale et Culturelle</h3>
+                    <p>Conservation de l'héritage matériel et immatériel transmis par nos ancêtres. L'objectif est de préserver les éléments essentiels de notre patrimoine, tout en permettant aux générations futures de mieux comprendre l'identité dont elles sont les héritières.</p>
+                    <ul>
+                        <li>Les coutumes et les traditions</li>
+                        <li>Les langues et les expressions ancestrales</li>
+                        <li>Les croyances et les pratiques religieuses</li>
+                        <li>Les valeurs familiales et communautaires</li>
+                        <li>Les modes de vie et les activités économiques</li>
+                        <li>Les récits, les proverbes et les témoignages</li>
+                        <li>Les lieux historiques et les souvenirs familiaux</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section">
+        <div class="container">
+            <h2>Une Démarche Collective Fondée sur la Recherche de la Vérité</h2>
+            <p>Cet ouvrage ne prétend pas détenir, dès sa première édition, toutes les réponses concernant l'histoire du clan de Bashi Nundu. La reconstitution d'une histoire ancienne est un travail exigeant, particulièrement lorsque certaines informations ont été transmises oralement pendant plusieurs générations et que les documents écrits sont parfois rares ou inexistants.</p>
+            <p><strong>Les anciens, les chefs de famille, les différentes branches familiales, les autorités coutumières, les chercheurs et toutes les personnes détenant des informations pertinentes sont invités à apporter leurs témoignages, leurs documents, leurs connaissances et leurs observations.</strong></p>
+            <p>La vérité historique ne doit pas être sacrifiée au profit des intérêts personnels, des rivalités familiales ou des sensibilités particulières. Notre objectif commun doit rester la recherche honnête de nos origines et la préservation de notre mémoire collective.</p>
+            <a href="/contact" class="btn-primary"><i class="fas fa-envelope"></i> Partager vos témoignages</a>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="author-info">
+                    <h4>Demoul Mlongecha M. Wa Mtembwa</h4>
+                    <p>Auteur de l'ouvrage</p>
+                    <p class="location">Fait à Nakivale - Le 30 juin 2027</p>
+                </div>
+                <div class="footer-quote">
+                    <p>"Honorer notre passé, comprendre notre présent et préserver notre héritage pour les générations futures."</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2027 Communauté Ba Bembe. Tous droits réservés.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,5 +1,10 @@
 /* THÈME : NUIT ÉTOILÉE */
 :root[data-theme="nuit_etoilee"] {
+    --background: #1A1A2E;
+    --text: #E0E0E0;
+    --card-bg: #16213E;
+    --border: #4B0082;
+    --gold: #DAA520;
     --primary: #FFD700;
     --secondary: #4B0082;
     --accent: #4B0082;
@@ -30,3 +35,5 @@
 [data-theme="nuit_etoilee"] :is(.auth-tab:not(.active), .form-group label, .nav-menu a:not(.active), .bottom-nav button, .admin-tab:not(.active), .auth-logo p, .card-content p, .card-meta, .greeting-card small, .news-item p, .section p) { color: #B9B4D0; }
 [data-theme="nuit_etoilee"] :is(.bottom-nav button.active, .app-logo, .home-card h3, .greeting h2, .btn-secondary, h2[style], h3[style]) { color: #FFD700 !important; }
 [data-theme="nuit_etoilee"] .app-logo { background: #16213E; }
+[data-theme="nuit_etoilee"] :is(.hero-section, .cta-section) { background: linear-gradient(135deg, #2C1B3D 0%, #4B0082 100%); }
+[data-theme="nuit_etoilee"] .footer { background: #2C1B3D; color: #FFD700; }

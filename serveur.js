@@ -461,6 +461,30 @@ callFeatures(app, io, { db, authenticate, chat, isCloudReady: () => cloudReady, 
 // ============================================================
 // ROUTE PRINCIPALE (sert le frontend)
 // ============================================================
+// Page Histoire du clan : views/histoire.ejs, avec le thème choisi par le visiteur
+app.get('/histoire', (req, res) => {
+  const page = fs.readFileSync(path.join(__dirname, 'views', 'histoire.ejs'), 'utf8')
+    .replace('<%= currentTheme %>', 'terre_ancestrale')
+    .replace('<html lang="fr">', '<html lang="fr" data-theme="terre_ancestrale">')
+    .replace('</head>', `<script>
+  try {
+    let t = localStorage.getItem('theme');
+    if (t === 'dark') t = 'nuit_etoilee';
+    if (['or_royal', 'savane_moderne', 'nuit_etoilee', 'soleil_levant'].includes(t)) {
+      document.documentElement.dataset.theme = t;
+      document.querySelector('link[href^="/css/themes/"]').href = '/css/themes/' + t + '.css';
+    }
+  } catch {}
+</script>
+</head>`);
+  res.type('html').send(page);
+});
+// Bouton « Partager vos témoignages »
+app.get('/contact', (req, res) => {
+  const address = process.env.MAIL_ADDRESS;
+  res.redirect(address ? `mailto:${address}?subject=${encodeURIComponent('Témoignage sur le clan')}` : '/');
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.htm'));
 });

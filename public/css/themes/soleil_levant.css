@@ -1,5 +1,10 @@
 /* THÈME : SOLEIL LEVANT */
 :root[data-theme="soleil_levant"] {
+    --background: #FFFACD;
+    --text: #8B0000;
+    --card-bg: #FFFFFF;
+    --border: #FF8C00;
+    --gold: #DAA520;
     --primary: #FF6347;
     --secondary: #FF8C00;
     --accent: #FFD700;

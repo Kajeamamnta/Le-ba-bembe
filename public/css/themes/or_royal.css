@@ -1,5 +1,10 @@
 /* THÈME : OR ROYAL */
 :root[data-theme="or_royal"] {
+    --background: #FFF8DC;
+    --text: #000000;
+    --card-bg: #FFFFFF;
+    --border: #FFD700;
+    --gold: #DAA520;
     --primary: #1A1A1A;
     --secondary: #8B0000;
     --accent: #FFD700;

@@ -1,5 +1,10 @@
 /* THÈME : TERRE ANCESTRALE */
 :root[data-theme="terre_ancestrale"] {
+    --background: #FDF5E6;
+    --text: #2C1810;
+    --card-bg: #FFFFFF;
+    --border: #D2B48C;
+    --gold: #DAA520;
     --primary: #8B4513;
     --secondary: #D2691E;
     --accent: #228B22;
