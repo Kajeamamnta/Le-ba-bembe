@@ -471,6 +471,8 @@ app.post('/api/settings/theme', authenticate, requireAdmin, (req, res) => {
   res.json({ success: true, theme: db.settings.theme });
 });
 
+app.get('/admin/theme-selector', (req, res) => res.redirect('/theme-selector'));
+
 // Pages du clan (views/*.ejs)
 app.get(['/histoire', '/galerie', '/theme-selector'], (req, res) => {
   const name = req.path.split('/')[1].toLowerCase();
