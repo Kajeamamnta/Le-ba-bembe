@@ -741,6 +741,12 @@
     .aside-news strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.9rem; }
   }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@400;700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="/css/themes/terre_ancestrale.css">
+<link rel="stylesheet" href="/css/themes/or_royal.css">
+<link rel="stylesheet" href="/css/themes/savane_moderne.css">
+<link rel="stylesheet" href="/css/themes/nuit_etoilee.css">
+<link rel="stylesheet" href="/css/themes/soleil_levant.css">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}</script>
 </head>
 <body class="on-home">
@@ -846,7 +852,7 @@
     </details>
     <details><summary>⚙️ Paramètres</summary>
       <p class="setting-label">Thème</p>
-      <div class="choices"><button type="button" data-theme-choice="light" onclick="setTheme('light')">☀️ Clair</button><button type="button" data-theme-choice="dark" onclick="setTheme('dark')">🌙 Sombre</button></div>
+      <div class="choices"><button type="button" data-theme-choice="light" onclick="setTheme('light')">☀️ Clair</button><button type="button" data-theme-choice="dark" onclick="setTheme('dark')">🌙 Sombre</button><button type="button" data-theme-choice="terre_ancestrale" onclick="setTheme('terre_ancestrale')">🌍 Terre ancestrale</button><button type="button" data-theme-choice="or_royal" onclick="setTheme('or_royal')">👑 Or royal</button><button type="button" data-theme-choice="savane_moderne" onclick="setTheme('savane_moderne')">🌿 Savane moderne</button><button type="button" data-theme-choice="nuit_etoilee" onclick="setTheme('nuit_etoilee')">✨ Nuit étoilée</button><button type="button" data-theme-choice="soleil_levant" onclick="setTheme('soleil_levant')">🌅 Soleil levant</button></div>
       <p class="setting-label">Langue</p>
       <div class="choices" data-no-i18n><button type="button" data-lang="fr" onclick="setLanguage('fr')">Français</button><button type="button" data-lang="sw" onclick="setLanguage('sw')">Kiswahili</button><button type="button" data-lang="en" onclick="setLanguage('en')">English</button></div>
       <p class="setting-label">Application</p>

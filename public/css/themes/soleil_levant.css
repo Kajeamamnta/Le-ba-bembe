@@ -1,0 +1,27 @@
+/* THÈME : SOLEIL LEVANT */
+:root[data-theme="soleil_levant"] {
+    --primary: #FF6347;
+    --secondary: #FF8C00;
+    --accent: #FFD700;
+    --dark: #8B0000;
+    --light: #FFFACD;
+    --white: #FFFFFF;
+    --grad: linear-gradient(135deg, #FF6347 0%, #FF8C00 100%);
+    --glow: 0 8px 18px rgba(0,0,0,0.25);
+    --shadow: 0 4px 12px rgba(0,0,0,0.12);
+    --raised: var(--shadow);
+    --raised-sm: var(--shadow);
+}
+:where([data-theme="soleil_levant"]) * { font-family: 'Roboto', sans-serif; }
+[data-theme="soleil_levant"] body { background: #FFFACD; color: #8B0000; }
+[data-theme="soleil_levant"] :is(header.app-bar, .drawer-head) { background: linear-gradient(135deg, #FF6347 0%, #FF8C00 100%); border-bottom: 3px solid #FFD700; }
+[data-theme="soleil_levant"] .hero { background: linear-gradient(135deg, #FF6347 0%, #FF8C00 100%); color: #fff; }
+[data-theme="soleil_levant"] .card { background: #FFFFFF; border: 2px solid #FF8C00; border-radius: 10px; box-shadow: var(--shadow); }
+[data-theme="soleil_levant"] .card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+[data-theme="soleil_levant"] .btn-primary { background: #FF6347; color: #fff; border: 2px solid #FFD700; box-shadow: none; }
+[data-theme="soleil_levant"] .btn-primary:hover { background: #FF8C00; }
+[data-theme="soleil_levant"] .section-title { color: #FF6347; }
+[data-theme="soleil_levant"] .section-title::after { background: #FFD700; }
+[data-theme="soleil_levant"] footer { background: #FF6347; color: #fff; border-top: 3px solid #FFD700; }
+[data-theme="soleil_levant"] :is(.card-image, .auth-tab.active, .nav-menu a.active, .news-tag) { background: linear-gradient(135deg, #FF6347 0%, #FF8C00 100%); color: #fff; }
+[data-theme="soleil_levant"] #authScreen { background: linear-gradient(135deg, #FF6347 0%, #FF8C00 100%); }

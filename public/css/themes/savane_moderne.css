@@ -1,0 +1,27 @@
+/* THÈME : SAVANE MODERNE */
+:root[data-theme="savane_moderne"] {
+    --primary: #556B2F;
+    --secondary: #8FBC8F;
+    --accent: #87CEEB;
+    --dark: #2F4F4F;
+    --light: #FAF0E6;
+    --white: #FFFFFF;
+    --grad: linear-gradient(135deg, #556B2F 0%, #8FBC8F 100%);
+    --glow: 0 8px 18px rgba(0,0,0,0.25);
+    --shadow: 0 4px 12px rgba(0,0,0,0.12);
+    --raised: var(--shadow);
+    --raised-sm: var(--shadow);
+}
+:where([data-theme="savane_moderne"]) * { font-family: 'Montserrat', sans-serif; }
+[data-theme="savane_moderne"] body { background: #FAF0E6; color: #2F4F4F; }
+[data-theme="savane_moderne"] :is(header.app-bar, .drawer-head) { background: linear-gradient(135deg, #556B2F 0%, #8FBC8F 100%); border-bottom: 3px solid #87CEEB; }
+[data-theme="savane_moderne"] .hero { background: linear-gradient(135deg, #556B2F 0%, #8FBC8F 100%); color: #fff; }
+[data-theme="savane_moderne"] .card { background: #FFFFFF; border: 1px solid #8FBC8F; border-radius: 12px; box-shadow: var(--shadow); }
+[data-theme="savane_moderne"] .card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+[data-theme="savane_moderne"] .btn-primary { background: #556B2F; color: #fff; border: 2px solid #87CEEB; box-shadow: none; }
+[data-theme="savane_moderne"] .btn-primary:hover { background: #8FBC8F; }
+[data-theme="savane_moderne"] .section-title { color: #556B2F; }
+[data-theme="savane_moderne"] .section-title::after { background: #87CEEB; }
+[data-theme="savane_moderne"] footer { background: #556B2F; color: #fff; border-top: 3px solid #87CEEB; }
+[data-theme="savane_moderne"] :is(.card-image, .auth-tab.active, .nav-menu a.active, .news-tag) { background: linear-gradient(135deg, #556B2F 0%, #8FBC8F 100%); color: #fff; }
+[data-theme="savane_moderne"] #authScreen { background: linear-gradient(135deg, #556B2F 0%, #8FBC8F 100%); }

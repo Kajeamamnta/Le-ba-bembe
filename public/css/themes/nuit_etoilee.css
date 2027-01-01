@@ -1,0 +1,32 @@
+/* THÈME : NUIT ÉTOILÉE */
+:root[data-theme="nuit_etoilee"] {
+    --primary: #FFD700;
+    --secondary: #4B0082;
+    --accent: #4B0082;
+    --dark: #E0E0E0;
+    --light: #16213E;
+    --white: #16213E;
+    --grad: linear-gradient(135deg, #2C1B3D 0%, #4B0082 100%);
+    --glow: 0 8px 18px rgba(0,0,0,0.25);
+    --shadow: 0 4px 12px rgba(0,0,0,0.4);
+    --raised: var(--shadow);
+    --raised-sm: var(--shadow);
+    color-scheme: dark;
+}
+:where([data-theme="nuit_etoilee"]) * { font-family: 'Cinzel', serif; }
+[data-theme="nuit_etoilee"] body { background: #1A1A2E; color: #E0E0E0; }
+[data-theme="nuit_etoilee"] :is(header.app-bar, .drawer-head) { background: linear-gradient(135deg, #2C1B3D 0%, #4B0082 100%); border-bottom: 3px solid #FFD700; }
+[data-theme="nuit_etoilee"] .hero { background: linear-gradient(135deg, #2C1B3D 0%, #4B0082 100%); color: #FFD700; }
+[data-theme="nuit_etoilee"] .card { background: #16213E; border: 1px solid #4B0082; border-radius: 8px; box-shadow: var(--shadow); }
+[data-theme="nuit_etoilee"] .card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.45); }
+[data-theme="nuit_etoilee"] .btn-primary { background: #4B0082; color: #FFD700; border: 2px solid #FFD700; box-shadow: none; }
+[data-theme="nuit_etoilee"] .btn-primary:hover { background: #2C1B3D; }
+[data-theme="nuit_etoilee"] .section-title { color: #FFD700; }
+[data-theme="nuit_etoilee"] .section-title::after { background: #FFD700; }
+[data-theme="nuit_etoilee"] footer { background: #2C1B3D; color: #FFD700; border-top: 3px solid #FFD700; }
+[data-theme="nuit_etoilee"] :is(.card-image, .auth-tab.active, .nav-menu a.active, .news-tag) { background: linear-gradient(135deg, #2C1B3D 0%, #4B0082 100%); color: #FFD700; }
+[data-theme="nuit_etoilee"] #authScreen { background: linear-gradient(135deg, #2C1B3D 0%, #4B0082 100%); }
+[data-theme="nuit_etoilee"] :is(.news-feed, .tree-container, .bottom-nav, .admin-content) { background: #16213E; }
+[data-theme="nuit_etoilee"] :is(.auth-tab:not(.active), .form-group label, .nav-menu a:not(.active), .bottom-nav button, .admin-tab:not(.active), .auth-logo p, .card-content p, .card-meta, .greeting-card small, .news-item p, .section p) { color: #B9B4D0; }
+[data-theme="nuit_etoilee"] :is(.bottom-nav button.active, .app-logo, .home-card h3, .greeting h2, .btn-secondary, h2[style], h3[style]) { color: #FFD700 !important; }
+[data-theme="nuit_etoilee"] .app-logo { background: #16213E; }

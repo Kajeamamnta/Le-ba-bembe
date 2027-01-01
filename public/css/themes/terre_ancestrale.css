@@ -1,0 +1,27 @@
+/* THÈME : TERRE ANCESTRALE */
+:root[data-theme="terre_ancestrale"] {
+    --primary: #8B4513;
+    --secondary: #D2691E;
+    --accent: #228B22;
+    --dark: #2C1810;
+    --light: #FDF5E6;
+    --white: #FFFFFF;
+    --grad: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+    --glow: 0 8px 18px rgba(0,0,0,0.25);
+    --shadow: 0 4px 12px rgba(0,0,0,0.12);
+    --raised: var(--shadow);
+    --raised-sm: var(--shadow);
+}
+:where([data-theme="terre_ancestrale"]) * { font-family: Georgia, serif; }
+[data-theme="terre_ancestrale"] body { background: #FDF5E6; color: #2C1810; }
+[data-theme="terre_ancestrale"] :is(header.app-bar, .drawer-head) { background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%); border-bottom: 3px solid #DAA520; }
+[data-theme="terre_ancestrale"] .hero { background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%); color: #fff; }
+[data-theme="terre_ancestrale"] .card { background: #FFFFFF; border: 2px solid #D2B48C; border-radius: 8px; box-shadow: var(--shadow); }
+[data-theme="terre_ancestrale"] .card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+[data-theme="terre_ancestrale"] .btn-primary { background: #8B4513; color: #fff; border: 2px solid #DAA520; box-shadow: none; }
+[data-theme="terre_ancestrale"] .btn-primary:hover { background: #D2691E; }
+[data-theme="terre_ancestrale"] .section-title { color: #8B4513; }
+[data-theme="terre_ancestrale"] .section-title::after { background: #DAA520; }
+[data-theme="terre_ancestrale"] footer { background: #8B4513; color: #fff; border-top: 3px solid #DAA520; }
+[data-theme="terre_ancestrale"] :is(.card-image, .auth-tab.active, .nav-menu a.active, .news-tag) { background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%); color: #fff; }
+[data-theme="terre_ancestrale"] #authScreen { background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%); }
