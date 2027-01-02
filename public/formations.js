@@ -4,10 +4,10 @@
 // ============================================================
 (() => {
 const root=document.createElement('div');root.id='acad';root.setAttribute('data-no-i18n','');
-root.innerHTML=`<button id="acadTab" type="button" aria-label="Ouvrir l'Académie Racines"><b></b><b></b><b></b><i></i></button>
+root.innerHTML=`<button id="acadTab" type="button" aria-label="Ouvrir l'Académie Ba Bembe"><b></b><b></b><b></b><i></i></button>
 <div id="acadVeil"></div>
-<div id="acadDrawer" role="dialog" aria-label="Académie Racines">
-  <div class="ac-head"><strong>🎓 Académie Racines<small>Le Ba Bembe · Unis par nos racines</small></strong>
+<div id="acadDrawer" role="dialog" aria-label="Académie Ba Bembe">
+  <div class="ac-head"><strong>🎓 Académie Ba Bembe<small>Unis par nos racines</small></strong>
     <button type="button" class="ac-nav ac-round" id="help" aria-label="Aide">?</button>
     <button type="button" class="ac-nav ac-round" id="close" aria-label="Fermer">✕</button><span class="ac-break"></span>
     <button type="button" class="ac-nav" data-v="watch">Regarder</button>
@@ -280,7 +280,7 @@ $('#gate').onsubmit=async e=>{e.preventDefault();const i=$('#acadCode');if(!i.va
 setInterval(()=>{if(!isAdmin()&&drawer.classList.contains('open')&&list.some(f=>f.expiresAt<=Date.now())){pause();load()}},15000);
 // ---------- Guide de première visite ----------
 const STEPS=()=>[
- ['👋','Bienvenue à l\'Académie Racines','C\'est ici que la communauté apprend ensemble, avec des formations animées et des vidéos.'],
+ ['👋','Bienvenue à l\'Académie Ba Bembe','C\'est ici que la communauté apprend ensemble, avec des formations animées et des vidéos.'],
  ...(isAdmin()?[['⚙️','Vous êtes administrateur','Dans l\'onglet Admin, créez vos formations, puis générez un code personnel pour chaque membre : 24 h, une semaine ou un mois.']]
   :[['🔑','Votre code personnel','Demandez votre code à l\'administrateur, tapez-le dans l\'onglet Regarder, puis touchez « Valider le code ». Il ne marche que sur votre compte et il expire.']]),
  ['▶️','Regarder','Touchez « Lire ». Les flèches changent de séquence. Vous pouvez activer les sous-titres, la voix et le plein écran.'],
