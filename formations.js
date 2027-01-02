@@ -1,5 +1,6 @@
 // ============================================================
-// 🎓 FORMATIONS : les membres regardent, l'administrateur crée, modifie et supprime.
+// 🎓 FORMATIONS : l'administrateur crée les formations et remet à chaque membre un code personnel.
+// Sans code valide, un membre ne reçoit aucune formation.
 // Les images et vidéos sont envoyées directement à Cloudinary.
 // ============================================================
 const crypto = require('crypto');
@@ -21,6 +22,12 @@ const EXAMPLE = {
     { title: 'Partagez votre savoir', body: 'Chaque expérience transmise renforce toute la communauté.', size: 'Grand', color: '#ffffff', accent: '#ffc23d', anim: 'rise', bg: 'stars', icon: 'ampoule', seconds: 7 }
   ]
 };
+
+// Durée d'un code, en jours
+const DURATIONS = { jour: 1, semaine: 7, mois: 30 };
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I/L
+const newCode = () => Array.from({ length: 8 }, (_, i) => (i === 4 ? '-' : '') + LETTERS[crypto.randomInt(LETTERS.length)]).join('');
+const normalize = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady }) => {
   const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -86,7 +93,81 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
     }
   };
 
-  app.get('/api/formations', authenticate, (req, res) => res.json({ success: true, formations: all() }));
+  // ---------- Codes d'accès ----------
+  const codes = () => (Array.isArray(db.formationCodes) ? db.formationCodes : (db.formationCodes = []));
+  const valid = (c, now = Date.now()) => c.expiresAt > now;
+  // Ce qu'un membre a le droit de voir : ses codes saisis et non expirés
+  function visible(user) {
+    if (user.role === 'admin') return all();
+    const mine = codes().filter(c => c.userId === user.id && c.usedAt && valid(c));
+    return all().flatMap(f => {
+      const ends = mine.filter(c => c.formationId === 'all' || c.formationId === f.id).map(c => c.expiresAt);
+      return ends.length ? [{ ...f, expiresAt: Math.max(...ends) }] : [];
+    });
+  }
+  const codeList = () => codes().map(c => {
+    const u = db.users.find(x => x.id === c.userId);
+    return {
+      ...c,
+      member: u ? [u.firstName, u.middleName, u.lastName].filter(Boolean).join(' ') : 'Ancien membre',
+      phone: u?.phone || '',
+      formation: c.formationId === 'all' ? 'Toutes les formations' : all().find(f => f.id === c.formationId)?.title || 'Formation supprimée',
+      expired: !valid(c)
+    };
+  }).reverse();
+
+  app.get('/api/formations-codes', authenticate, requireAdmin, (req, res) => res.json({
+    success: true, codes: codeList(),
+    members: db.users.filter(u => u.isActive && u.role !== 'admin').map(u => ({ id: u.id, name: [u.firstName, u.middleName, u.lastName].filter(Boolean).join(' ') }))
+  }));
+
+  // Un code unique par membre ; un nouveau code remplace l'ancien pour la même formation
+  app.post('/api/formations-codes', authenticate, requireAdmin, (req, res) => {
+    const { formationId, duration, memberId } = req.body || {};
+    if (!Object.hasOwn(DURATIONS, duration)) return res.status(400).json({ success: false, message: 'Choisissez une durée.' });
+    if (formationId !== 'all' && !all().some(f => f.id === formationId)) return res.status(400).json({ success: false, message: 'Choisissez une formation enregistrée.' });
+    const members = db.users.filter(u => u.isActive && u.role !== 'admin' && (memberId === 'all' || u.id === memberId));
+    if (!members.length) return res.status(400).json({ success: false, message: 'Aucun membre à qui donner un code.' });
+    const ids = new Set(members.map(u => u.id));
+    // Les codes expirés depuis plus de 30 jours sont effacés
+    db.formationCodes = codes().filter(c => c.expiresAt > Date.now() - 30 * 86400e3 && !(c.formationId === formationId && ids.has(c.userId)));
+    const taken = new Set(db.formationCodes.map(c => c.code));
+    const now = Date.now();
+    for (const u of members) {
+      let code;
+      do code = newCode(); while (taken.has(code));
+      taken.add(code);
+      db.formationCodes.push({ id: crypto.randomUUID(), code, userId: u.id, formationId, createdAt: now, expiresAt: now + DURATIONS[duration] * 86400e3, usedAt: null });
+    }
+    saveDB();
+    res.json({ success: true, created: members.length, codes: codeList() });
+  });
+
+  app.delete('/api/formations-codes/:id', authenticate, requireAdmin, (req, res) => {
+    db.formationCodes = codes().filter(c => c.id !== req.params.id);
+    saveDB();
+    res.json({ success: true, codes: codeList() });
+  });
+
+  // Le membre saisit son code : 5 essais ratés par quart d'heure
+  const misses = new Map();
+  app.post('/api/formations-code', authenticate, (req, res) => {
+    const recent = (misses.get(req.user.id) || []).filter(t => Date.now() - t < 900e3);
+    if (recent.length >= 5) return res.status(429).json({ success: false, message: 'Trop d’essais. Réessayez dans 15 minutes.' });
+    const typed = normalize(req.body?.code);
+    // Le code d'un autre membre est refusé comme un code inexistant
+    const found = codes().find(c => c.userId === req.user.id && normalize(c.code) === typed);
+    if (!found) {
+      misses.set(req.user.id, [...recent, Date.now()]);
+      return res.status(400).json({ success: false, message: 'Code incorrect. Vérifiez le code reçu de l’administrateur.' });
+    }
+    if (!valid(found)) return res.status(400).json({ success: false, message: 'Ce code a expiré. Demandez un nouveau code.' });
+    found.usedAt = found.usedAt || Date.now();
+    saveDB();
+    res.json({ success: true, expiresAt: found.expiresAt, formations: visible(req.user) });
+  });
+
+  app.get('/api/formations', authenticate, (req, res) => res.json({ success: true, formations: visible(req.user) }));
   app.post('/api/formations', authenticate, requireAdmin, save);
   app.put('/api/formations/:id', authenticate, requireAdmin, save);
   app.delete('/api/formations/:id', authenticate, requireAdmin, async (req, res) => {

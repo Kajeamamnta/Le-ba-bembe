@@ -13,6 +13,7 @@ root.innerHTML=`<button id="acadTab" type="button" aria-label="Ouvrir l'espace f
     <button type="button" class="ac-nav" data-v="admin" hidden>Admin</button>
     <button type="button" class="ac-nav" id="close" aria-label="Fermer">✕</button></div>
   <div class="ac-scroll">
+    <form id="gate" class="ac-box" hidden><label for="acadCode">Votre code d'accès personnel</label><input id="acadCode" placeholder="XXXX-XXXX" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="ac-row"><button class="ac-btn gold">Valider le code</button></div><p class="hint" id="gateInfo"></p></form>
     <div id="watch"><div id="stage"></div><div id="bars"></div>
       <div class="ac-ctrl">
         <button type="button" class="ac-btn gold" id="play">Lire</button>
@@ -84,9 +85,10 @@ function splitInto(node,text,mode,delay){
  const parts=mode==='words'?text.split(/(\s+)/):[...text];let i=0;
  for(const p of parts){if(!p.trim()){node.append(p);continue}const s=el('span',{className:mode==='words'?'w':'c',textContent:p});s.style.animationDelay=(delay+i++*(mode==='words'?.12:.035))+'s';node.append(s)}
 }
+const isAdmin=()=>currentUser?.role==='admin';
 function renderScene(stage,sc){
  stage.textContent='';stage.classList.remove('paused');
- if(!sc){stage.append(el('div',{className:'copy',style:'--k:.8;--tc:#fff;--ac:#ffc23d'},el('h2',{textContent:loaded?'Aucune formation pour le moment':'Chargement…'}),el('p',{textContent:loaded?'L\'administrateur peut créer la première dans l\'onglet Admin.':''})));return}
+ if(!sc){stage.append(el('div',{className:'copy',style:'--k:.8;--tc:#fff;--ac:#ffc23d'},el('h2',{textContent:!loaded?'Chargement…':isAdmin()?'Aucune formation pour le moment':'Formation réservée'}),el('p',{textContent:!loaded?'':isAdmin()?'Créez la première dans l\'onglet Admin.':'Saisissez le code que l\'administrateur vous a remis.'})));return}
  if(sc.videoUrl){const v=el('video',{className:'media',src:sc.videoUrl,playsInline:true,controls:true,preload:'metadata'});const cue=el('div',{id:'cue'});const cues=parseSubs(sc.subs||'');
   v.ontimeupdate=()=>{cue.textContent='';const c=cc&&cues.find(c=>v.currentTime>=c.a&&v.currentTime<=c.b);if(c)cue.append(el('span',{textContent:c.text}))};
   v.onended=()=>{if(playing&&stage.id==='stage')go(idx+1)};v.onplay=()=>{if(stage.id==='stage'){playing=true;label()}};v.onpause=()=>{if(!v.ended&&stage.id==='stage'){playing=false;label()}};
@@ -151,7 +153,8 @@ function show(v){
  view=v;for(const s of['watch','lib','admin'])$('#'+s).hidden=s!==v;
  root.querySelectorAll('.ac-nav[data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
  if(v!=='watch')pause();else go(idx);
- if(v==='lib')library();if(v==='admin')admin();
+ if(v==='lib')library();if(v==='admin'){admin();if(isAdmin())loadCodes()}
+ gate();
 }
 root.querySelectorAll('.ac-nav[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function library(){
@@ -161,7 +164,7 @@ function library(){
   g.append(el('button',{className:'ac-card'+(cur?.id===f.id?' sel':''),onclick:()=>{cur=null;view='watch';choose(f);show('watch');play()}},
    el('div',{className:'th',textContent:f.category||'Formation',style:`background:linear-gradient(135deg,hsl(${th.h} 55% 18%),hsl(${th.h+45} 70% 42%))`}),
    el('div',{},el('b',{textContent:f.title||'Sans titre'}),el('small',{textContent:(f.scenes?.length||0)+' séquence(s)'}))))}
- if(!found.length)g.append(el('p',{className:'hint',textContent:list.length?'Aucun résultat. Essayez un autre mot.':'La bibliothèque est vide pour le moment.'}))
+ if(!found.length)g.append(el('p',{className:'hint',textContent:list.length?'Aucun résultat. Essayez un autre mot.':isAdmin()?'La bibliothèque est vide pour le moment.':'Saisissez votre code dans l\'onglet Regarder.'}))
 }
 $('#search').oninput=library;
 
@@ -177,6 +180,33 @@ function field(label,obj,key,type='text',opts){
 let pv;function preview(){clearTimeout(pv);pv=setTimeout(()=>{const s=$('#pvw');if(s)renderScene(s,draft?.scenes[sceneI])},350)}
 function fileField(label,accept,done){
  const i=el('input',{type:'file',accept});i.onchange=async()=>{const f=i.files[0];if(!f)return;await done(f);i.value=''};return el('label',{},label,i)
+}
+let codes=null,members=[],codeForm={formationId:'all',duration:'semaine',memberId:'all'};
+const day=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+async function loadCodes(){try{const r=await apiCall('GET','/api/formations-codes');codes=r.codes;members=r.members;if(view==='admin'&&!draft)admin()}catch(e){toast(e.message)}}
+const message=c=>`Bonjour ${c.member}, voici votre code personnel pour la formation « ${c.formation} » sur Le Ba Bembe : ${c.code}. Il expire le ${day(c.expiresAt)}. Ne le partagez pas.`;
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('Copié.')}catch{toast('Copie impossible sur cet appareil.')}}
+function codePanel(){
+ const pick=(label,key,options)=>{const s=el('select');for(const[v,n]of options)s.append(el('option',{value:v,textContent:n}));s.value=codeForm[key];if(!s.value){s.selectedIndex=0;codeForm[key]=s.value}s.onchange=()=>codeForm[key]=s.value;return el('label',{},label,s)};
+ const make=el('button',{type:'button',className:'ac-btn gold',textContent:'Générer les codes'});
+ make.onclick=async()=>{make.disabled=true;try{const r=await apiCall('POST','/api/formations-codes',codeForm);codes=r.codes;admin();toast(r.created+' code(s) généré(s).')}catch(e){make.disabled=false;toast(e.message)}};
+ const box=el('div',{className:'ac-box'},el('b',{textContent:'🔑 Codes d\'accès'}),
+  el('div',{className:'ac-two'},pick('Formation','formationId',[['all','Toutes les formations'],...list.map(f=>[f.id,f.title])]),pick('Durée','duration',[['jour','1 jour (24 h)'],['semaine','1 semaine'],['mois','1 mois (30 jours)']]),pick('Pour','memberId',[['all','Tous les membres (un code chacun)'],...members.map(m=>[m.id,m.name])])),
+  el('div',{className:'ac-row'},make));
+ if(!codes){box.append(el('p',{className:'hint',textContent:'Chargement des codes…'}));return box}
+ const active=codes.filter(c=>!c.expired);
+ const search=el('input',{type:'search',placeholder:'Chercher un membre','aria-label':'Chercher un membre'}),rows=el('div');
+ const draw=()=>{rows.textContent='';for(const c of codes.filter(c=>c.member.toLowerCase().includes(search.value.toLowerCase())).slice(0,50)){
+  let armed=false;const del=el('button',{type:'button',className:'ac-btn danger',textContent:'Retirer'});
+  del.onclick=async()=>{if(!armed){armed=true;del.textContent='Confirmer';return}try{codes=(await apiCall('DELETE','/api/formations-codes/'+encodeURIComponent(c.id))).codes;admin()}catch(e){toast(e.message)}};
+  const phone=c.phone.replace(/\D/g,'');
+  rows.append(el('div',{className:'ac-code'},el('b',{textContent:c.member}),el('code',{textContent:c.code}),
+   el('small',{textContent:c.formation+' · '+(c.expired?'Expiré':(c.usedAt?'Activé':'Pas encore utilisé')+', expire le '+day(c.expiresAt))}),
+   el('div',{className:'ac-row'},c.expired?null:el('button',{type:'button',className:'ac-btn ghost',textContent:'Copier',onclick:()=>copy(message(c))}),
+    !c.expired&&c.phone.startsWith('+')?el('a',{className:'ac-btn ghost',textContent:'WhatsApp',target:'_blank',rel:'noopener',href:`https://wa.me/${phone}?text=${encodeURIComponent(message(c))}`}):null,del)))}};
+ search.oninput=draw;draw();
+ box.append(el('p',{className:'hint',textContent:active.length+' code(s) en cours, dont '+active.filter(c=>c.usedAt).length+' activé(s).'}),codes.length?search:'',rows);
+ return box
 }
 async function upload(file,sc,kind){
  try{
@@ -195,7 +225,7 @@ function admin(){
   {const idea=el('textarea',{rows:3,placeholder:'Ex. : accueillir un nouveau client avec professionnalisme'});
    const b=el('button',{className:'ac-btn ghost',textContent:'Créer le montage avec l\'IA'});b.onclick=()=>generate(idea.value.trim(),b);
    top.append(el('label',{},'Décrivez votre idée, l\'IA écrit et met en scène les séquences',idea),el('div',{className:'ac-row'},b))}
-  a.append(top);
+  a.append(codePanel(),top);
   for(const f of list){let armed=false;const del=el('button',{className:'ac-btn danger',textContent:'Supprimer'});
    del.onclick=async()=>{if(!armed){armed=true;del.textContent='Confirmer la suppression';return}try{list=(await apiCall('DELETE','/api/formations/'+encodeURIComponent(f.id))).formations;draft=null;refresh();admin();toast('Formation supprimée.')}catch(e){toast('Suppression impossible : '+e.message)}};
    a.append(el('div',{className:'ac-box'},el('b',{textContent:f.title}),el('div',{className:'ac-row'},el('button',{className:'ac-btn ghost',textContent:'Modifier',onclick:()=>{draft=JSON.parse(JSON.stringify(f));draft.scenes=draft.scenes?.length?draft.scenes:[newScene()];sceneI=0;admin()}}),del)))}
@@ -237,9 +267,19 @@ function refresh(){
  if(!same||JSON.stringify(same)!==JSON.stringify(cur)){cur=null;const f=same||list[0];if(f){if(view==='watch'&&drawer.classList.contains('open'))choose(f);else{cur=f;idx=0;t=0;$('#vt').textContent=f.title;$('#vd').textContent=[f.category,f.description].filter(Boolean).join(' · ');$('#bars').textContent=''}}else{$('#vt').textContent=$('#vd').textContent='';$('#bars').textContent='';if(view==='watch')go(0)}}
  if(view==='lib')library();if(view==='admin'&&!draft)admin()
 }
+function gate(){
+ const g=$('#gate');g.hidden=isAdmin()||view!=='watch';
+ const end=cur?.expiresAt;$('#gateInfo').textContent=end?'Accès ouvert jusqu\'au '+day(end)+'.':'';
+}
+$('#gate').onsubmit=async e=>{e.preventDefault();const i=$('#acadCode');if(!i.value.trim())return;
+ try{const r=await apiCall('POST','/api/formations-code',{code:i.value});i.value='';list=r.formations;refresh();gate();toast('Accès ouvert jusqu\'au '+day(r.expiresAt)+'.')}
+ catch(err){toast(err.message)}};
+// à l'expiration, la formation se ferme même si le volet est resté ouvert
+setInterval(()=>{if(!isAdmin()&&drawer.classList.contains('open')&&list.some(f=>f.expiresAt<=Date.now())){pause();load()}},15000);
 async function load(){
+ // un autre membre a pu se connecter sur ce téléphone
  root.querySelector('[data-v=admin]').hidden=currentUser?.role!=='admin';
- try{list=(await apiCall('GET','/api/formations')).formations;loaded=true;refresh()}
+ try{list=(await apiCall('GET','/api/formations')).formations;loaded=true;refresh();gate()}
  catch(e){loaded=true;toast('Impossible de lire les formations : '+e.message);if(view==='watch')go(0)}
 }
 })();
