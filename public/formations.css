@@ -78,3 +78,16 @@
 #acad .ac-code code{display:inline-block;font-size:1.15rem;letter-spacing:.12em;color:var(--gold);margin:4px 0;user-select:all}
 #acad .ac-code .ac-row{margin-top:6px}
 #acad a.ac-btn{text-decoration:none}
+#acad .ac-head strong{min-width:0;line-height:1.25}
+#acad .ac-head strong small{display:block;font-size:.72rem;font-weight:500;color:var(--mute)}
+#acad .ac-round{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;padding:0}
+#acad .ac-break{flex-basis:100%}
+#acadGuide{position:fixed;inset:0;z-index:8002;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,6,14,.85);overflow:auto}
+#acad .ac-sheet{margin:auto;width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;text-align:center;animation:acRise .4s both}
+#acad .ac-icon{font-size:2.8rem}
+#acad .ac-sheet h3{color:var(--txt);font-size:1.25rem;margin:10px 0}
+#acad .ac-sheet p{color:var(--mute);line-height:1.6;margin:0}
+#acad .ac-sheet .ac-row{justify-content:center}
+#acad .ac-dots{display:flex;gap:6px;justify-content:center;margin-top:18px}
+#acad .ac-dots i{width:8px;height:8px;border-radius:8px;background:var(--line)}
+#acad .ac-dots i.on{width:22px;background:var(--gold)}

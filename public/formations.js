@@ -4,14 +4,15 @@
 // ============================================================
 (() => {
 const root=document.createElement('div');root.id='acad';root.setAttribute('data-no-i18n','');
-root.innerHTML=`<button id="acadTab" type="button" aria-label="Ouvrir l'espace formation"><b></b><b></b><b></b><i></i></button>
+root.innerHTML=`<button id="acadTab" type="button" aria-label="Ouvrir l'Académie Racines"><b></b><b></b><b></b><i></i></button>
 <div id="acadVeil"></div>
-<div id="acadDrawer" role="dialog" aria-label="Espace formation">
-  <div class="ac-head"><strong>🎓 Formation</strong>
+<div id="acadDrawer" role="dialog" aria-label="Académie Racines">
+  <div class="ac-head"><strong>🎓 Académie Racines<small>Le Ba Bembe · Unis par nos racines</small></strong>
+    <button type="button" class="ac-nav ac-round" id="help" aria-label="Aide">?</button>
+    <button type="button" class="ac-nav ac-round" id="close" aria-label="Fermer">✕</button><span class="ac-break"></span>
     <button type="button" class="ac-nav" data-v="watch">Regarder</button>
     <button type="button" class="ac-nav" data-v="lib">Bibliothèque</button>
-    <button type="button" class="ac-nav" data-v="admin" hidden>Admin</button>
-    <button type="button" class="ac-nav" id="close" aria-label="Fermer">✕</button></div>
+    <button type="button" class="ac-nav" data-v="admin" hidden>Admin</button></div>
   <div class="ac-scroll">
     <form id="gate" class="ac-box" hidden><label for="acadCode">Votre code d'accès personnel</label><input id="acadCode" placeholder="XXXX-XXXX" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="ac-row"><button class="ac-btn gold">Valider le code</button></div><p class="hint" id="gateInfo"></p></form>
     <div id="watch"><div id="stage"></div><div id="bars"></div>
@@ -27,6 +28,7 @@ root.innerHTML=`<button id="acadTab" type="button" aria-label="Ouvrir l'espace f
     <div id="lib" hidden><input id="search" type="search" placeholder="Chercher une formation" aria-label="Chercher une formation"><div class="ac-grid" id="cards"></div></div>
     <div id="admin" hidden></div>
   </div></div>
+<div id="acadGuide" role="dialog" aria-label="Comment utiliser l'académie" hidden></div>
 <div id="acadMsg" role="status" hidden></div>`;
 document.getElementById('mainSite').append(root);
 
@@ -37,8 +39,8 @@ function toast(s){const m=$('#acadMsg');m.textContent=s;m.hidden=false;clearTime
 
 /* ---------- Volet : toucher ou tirer ---------- */
 const tab=$('#acadTab'),drawer=$('#acadDrawer'),veil=$('#acadVeil');
-function open(){drawer.style.transform='';drawer.classList.remove('drag');drawer.classList.add('open');veil.classList.add('open');tab.classList.add('on');show(view);load()}
-function close(){drawer.style.transform='';drawer.classList.remove('open','drag');veil.classList.remove('open');tab.classList.remove('on');pause()}
+function open(){drawer.style.transform='';drawer.classList.remove('drag');drawer.classList.add('open');veil.classList.add('open');tab.classList.add('on');show(view);load();firstVisit()}
+function close(){$('#acadGuide').hidden=true;drawer.style.transform='';drawer.classList.remove('open','drag');veil.classList.remove('open');tab.classList.remove('on');pause()}
 let sx=null,moved=0;
 tab.addEventListener('pointerdown',e=>{sx=e.clientX;moved=0;tab.classList.add('on');tab.setPointerCapture(e.pointerId)});
 tab.addEventListener('pointermove',e=>{if(sx==null)return;moved=Math.max(0,sx-e.clientX);if(moved>6){drawer.classList.add('drag');const w=drawer.offsetWidth;drawer.style.transform=`translateX(${Math.max(0,w-moved)}px)`}});
@@ -276,6 +278,27 @@ $('#gate').onsubmit=async e=>{e.preventDefault();const i=$('#acadCode');if(!i.va
  catch(err){toast(err.message)}};
 // à l'expiration, la formation se ferme même si le volet est resté ouvert
 setInterval(()=>{if(!isAdmin()&&drawer.classList.contains('open')&&list.some(f=>f.expiresAt<=Date.now())){pause();load()}},15000);
+// ---------- Guide de première visite ----------
+const STEPS=()=>[
+ ['👋','Bienvenue à l\'Académie Racines','C\'est ici que la communauté apprend ensemble, avec des formations animées et des vidéos.'],
+ ...(isAdmin()?[['⚙️','Vous êtes administrateur','Dans l\'onglet Admin, créez vos formations, puis générez un code personnel pour chaque membre : 24 h, une semaine ou un mois.']]
+  :[['🔑','Votre code personnel','Demandez votre code à l\'administrateur, tapez-le dans l\'onglet Regarder, puis touchez « Valider le code ». Il ne marche que sur votre compte et il expire.']]),
+ ['▶️','Regarder','Touchez « Lire ». Les flèches changent de séquence. Vous pouvez activer les sous-titres, la voix et le plein écran.'],
+ ['📚','Choisir','La Bibliothèque regroupe vos formations ouvertes. Touchez-en une pour la lancer.'],
+ ['↔️','Ouvrir et fermer','La ligne noire au bord droit ouvre l\'Académie. Le bouton ✕ la ferme. Le bouton ? réaffiche ce guide.']];
+const seenKey=()=>'acadGuide-'+(currentUser?.id||'');
+function guide(i){
+ const g=$('#acadGuide'),steps=STEPS(),[icon,title,body]=steps[i],end=i===steps.length-1;
+ const done=()=>{g.hidden=true;try{localStorage.setItem(seenKey(),'1')}catch{}};
+ const next=el('button',{type:'button',className:'ac-btn gold',textContent:end?'J\'ai compris':'Suivant',onclick:()=>end?done():guide(i+1)});
+ g.textContent='';g.hidden=false;
+ g.append(el('div',{className:'ac-sheet'},el('div',{className:'ac-icon',textContent:icon}),el('h3',{textContent:title}),el('p',{textContent:body}),
+  el('div',{className:'ac-dots'},...steps.map((_,k)=>el('i',{className:k===i?'on':''}))),
+  el('div',{className:'ac-row'},i?el('button',{type:'button',className:'ac-btn ghost',textContent:'Retour',onclick:()=>guide(i-1)}):el('button',{type:'button',className:'ac-btn ghost',textContent:'Passer',onclick:done}),next)));
+ next.focus({preventScroll:true})
+}
+function firstVisit(){let seen=false;try{seen=localStorage.getItem(seenKey())}catch{}if(!seen)guide(0)}
+$('#help').onclick=()=>{pause();guide(0)};
 async function load(){
  // un autre membre a pu se connecter sur ce téléphone
  root.querySelector('[data-v=admin]').hidden=currentUser?.role!=='admin';
