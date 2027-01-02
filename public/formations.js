@@ -88,6 +88,37 @@ function splitInto(node,text,mode,delay){
  for(const p of parts){if(!p.trim()){node.append(p);continue}const s=el('span',{className:mode==='words'?'w':'c',textContent:p});s.style.animationDelay=(delay+i++*(mode==='words'?.12:.035))+'s';node.append(s)}
 }
 const isAdmin=()=>currentUser?.role==='admin';
+// ---------- Modèles d'animation du texte : [nom, découpage] ----------
+const MODELS={
+ or:['Or brillant'],argent:['Argent'],feu:['Feu'],glace:['Glace'],arcenciel:['Arc-en-ciel'],ocean:['Océan'],
+ neon:['Néon'],neonrose:['Néon rose'],eclair:['Éclair'],glitch:['Glitch'],relief:['Relief 3D'],contour:['Contour'],
+ bandeau:['Bandeau'],etiquette:['Étiquette'],surligne:['Surligneur'],bouton:['Bouton'],cadre:['Cadre'],souligne:['Soulignage'],
+ tampon:['Tampon'],explosion:['Boum !'],cinema:['Cinéma'],elegant:['Élégant'],signature:['Signature'],craie:['Craie'],
+ machine:['Machine','letters'],vague:['Vague','letters'],rebond:['Rebond','letters'],rotation:['Rotation','letters'],pluie:['Pluie','letters'],flou:['Flou net','letters'],
+ cascade:['Cascade','words'],pop:['Pop','words'],volets:['Volets','words'],confettis:['Confettis','letters'],coeur:['Battement'],balance:['Balancier']
+};
+// Les lettres restent groupées par mot pour ne pas couper un mot en fin de ligne
+function splitModel(node,text,mode,delay){
+ if(!mode){node.append(el('span',{className:'tx',textContent:text}));return}
+ let i=0;const piece=s=>{const n=el('span',{className:'l',textContent:s});n.style.animationDelay=(delay+i++*(mode==='words'?.16:.05))+'s';return n};
+ for(const w of text.split(/(\s+)/)){
+  if(!w.trim()){node.append(w);continue}
+  node.append(mode==='words'?piece(w):el('span',{className:'wd'},...[...w].map(piece)))
+ }
+}
+function gallery(sc){
+ const grid=el('div',{className:'ac-models'});
+ const tile=(id,name)=>{
+  const mini=el('div',{className:'copy ac-mini'+(id?' m-'+id:'')}),h=el('h2');splitModel(h,id?'Abc 27':'Simple',MODELS[id]?.[1],.1);mini.append(h);
+  const b=el('button',{type:'button',className:'ac-tile'+((sc.model||'')===id?' sel':''),'aria-label':name},el('span',{className:'ac-shot'},mini),el('small',{textContent:name}));
+  b.onclick=()=>{sc.model=id;grid.querySelectorAll('.ac-tile').forEach(x=>x.classList.toggle('sel',x===b));preview();$('#pvw')?.scrollIntoView({block:'nearest',behavior:'smooth'})};
+  return b
+ };
+ grid.append(tile('','Sans modèle'),...Object.entries(MODELS).map(([id,m])=>tile(id,m[0])));
+ const both=el('input',{type:'checkbox',checked:!!sc.modelBody,onchange:e=>{sc.modelBody=e.target.checked;preview()}});
+ const every=el('button',{type:'button',className:'ac-btn ghost',textContent:'Appliquer à toutes les séquences',onclick:()=>{for(const s of draft.scenes){s.model=sc.model||'';s.modelBody=!!sc.modelBody}toast('Modèle appliqué à toutes les séquences.')}});
+ return el('div',{},el('label',{},'Modèles d\'animation (touchez pour appliquer)'),grid,el('label',{className:'ac-check'},both,' Appliquer aussi à l\'explication'),el('div',{className:'ac-row'},every))
+}
 function renderScene(stage,sc){
  stage.textContent='';stage.classList.remove('paused');
  if(!sc){stage.append(el('div',{className:'copy',style:'--k:.8;--tc:#fff;--ac:#ffc23d'},el('h2',{textContent:!loaded?'Chargement…':isAdmin()?'Aucune formation pour le moment':'Formation réservée'}),el('p',{textContent:!loaded?'':isAdmin()?'Créez la première dans l\'onglet Admin.':'Saisissez le code que l\'administrateur vous a remis.'})));return}
@@ -101,9 +132,11 @@ function renderScene(stage,sc){
  if(sc.imageUrl){stage.append(el('img',{className:'media',src:sc.imageUrl,alt:''}),el('div',{className:'shade'}))}
  else{const c=el('canvas',{width:800,height:stage.clientWidth>stage.clientHeight?450:1000});const th=themes.find(q=>q.re.test(text))||themes[4];bg={c,h:th.h,m:BGS[sc.bg]&&sc.bg!=='auto'?sc.bg:th.m,light};stage.append(c);draw(0)}
  const anim=ANIMS[sc.anim]?sc.anim:'rise';
- const box=el('div',{className:'copy a-'+anim});box.style.setProperty('--k',SIZES[sc.size]||1);box.style.setProperty('--tc',sc.imageUrl&&lum(tc)<.5?'#ffffff':tc);box.style.setProperty('--ac',ac);
+ const model=Object.hasOwn(MODELS,sc.model)?sc.model:'';
+ const box=el('div',{className:model?'copy m-'+model+(sc.modelBody?' m-both':''):'copy a-'+anim});box.style.setProperty('--k',SIZES[sc.size]||1);box.style.setProperty('--tc',sc.imageUrl&&lum(tc)<.5?'#ffffff':tc);box.style.setProperty('--ac',ac);
  if(ICONS[sc.icon]){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',ICONS[sc.icon]);p.setAttribute('pathLength','100');svg.append(p);box.append(svg)}
- const h=el('h2'),p=el('p');splitInto(h,sc.title||'',anim,.15);splitInto(p,sc.body||'',anim,.7);
+ const h=el('h2'),p=el('p');if(model){splitModel(h,sc.title||'',MODELS[model][1],.15);splitModel(p,sc.body||'',sc.modelBody?MODELS[model][1]&&'words':'',.7)}
+ else{splitInto(h,sc.title||'',anim,.15);splitInto(p,sc.body||'',anim,.7)}
  box.append(h,el('div',{className:'rule'}),p);stage.append(box);
  /* réduit le texte s'il déborde */
  let k=SIZES[sc.size]||1;for(let i=0;i<12&&box.clientHeight&&box.scrollHeight>box.clientHeight+2;i++){k*=.9;box.style.setProperty('--k',k)}
@@ -260,7 +293,7 @@ function admin(){
  const move=d=>{const j=sceneI+d;if(j<0||j>=draft.scenes.length)return;[draft.scenes[sceneI],draft.scenes[j]]=[draft.scenes[j],sc];sceneI=j;admin()};
  const stageBox=el('div',{id:'pvw'});
  const ed=el('div',{className:'ac-box'},chips,el('div',{className:'ac-row'},stageBox),
-  field('Titre affiché',sc,'title'),field('Texte',sc,'body','area'),
+  gallery(sc),field('Titre affiché',sc,'title'),field('Texte',sc,'body','area'),
   el('div',{className:'ac-two'},field('Taille du texte',sc,'size','select',Object.fromEntries(Object.keys(SIZES).map(k=>[k,k]))),field('Animation',sc,'anim','select',ANIMS),field('Couleur du texte',sc,'color','color'),field('Couleur d\'accent',sc,'accent','color'),field('Fond',sc,'bg','select',BGS),field('Illustration',sc,'icon','select',Object.fromEntries(Object.keys(ICONS).map(k=>[k,k]))),field('Durée (secondes)',sc,'seconds','number')),
   fileField('Image (remplace le fond animé)','image/png,image/jpeg,image/webp',f=>upload(f,sc,'image')),
   fileField('Vidéo MP4 ou WebM (100 Mo max.)','video/mp4,video/webm',f=>upload(f,sc,'video')),

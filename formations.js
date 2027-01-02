@@ -62,6 +62,7 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
     const clean = {
       title: text(s?.title, 120), body: text(s?.body, 1500), subs: text(s?.subs, 50000),
       size: oneOf(s?.size, SIZES, 'Moyen'), anim: oneOf(s?.anim, ANIMS, 'rise'), bg: oneOf(s?.bg, BGS, 'auto'), icon: oneOf(s?.icon, ICONS, 'aucune'),
+      model: /^[a-z]{2,20}$/.test(s?.model) ? s.model : '', modelBody: s?.modelBody === true,
       color: color(s?.color, '#ffffff'), accent: color(s?.accent, '#ffc23d'),
       seconds: Math.min(60, Math.max(3, Number(s?.seconds) || 6))
     };
