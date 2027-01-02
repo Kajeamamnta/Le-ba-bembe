@@ -91,3 +91,4 @@
 #acad .ac-dots{display:flex;gap:6px;justify-content:center;margin-top:18px}
 #acad .ac-dots i{width:8px;height:8px;border-radius:8px;background:var(--line)}
 #acad .ac-dots i.on{width:22px;background:var(--gold)}
+#acad #stage:fullscreen{max-height:none;border-radius:0;aspect-ratio:auto}

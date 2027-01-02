@@ -148,7 +148,27 @@ $('#prev').onclick=()=>go(idx-1);$('#next').onclick=()=>go(Math.min(idx+1,scenes
 $('#cc').onclick=e=>{cc=!cc;e.target.textContent='Sous-titres : '+(cc?'oui':'non');e.target.setAttribute('aria-pressed',cc);const c=$('#cue');if(c&&!cc)c.textContent=''};
 $('#voice').onclick=e=>{voice=!voice;e.target.textContent='Voix : '+(voice?'oui':'non');e.target.setAttribute('aria-pressed',voice);if(playing)speak();else window.speechSynthesis?.cancel()};
 if(!('speechSynthesis'in window))$('#voice').hidden=true;
-$('#full').onclick=()=>$('#stage').requestFullscreen?.().catch(()=>toast('Plein écran indisponible sur cet appareil.'))??toast('Plein écran indisponible sur cet appareil.');
+// Plein écran : le diaporama démarre seul ; toucher l'écran met en pause ou reprend
+const fullStage=()=>document.fullscreenElement===$('#stage');
+let wake=null;
+async function keepAwake(){
+ try{if(fullStage()&&playing){if(!wake||wake.released)wake=await navigator.wakeLock?.request('screen')}else{await wake?.release();wake=null}}catch{}
+}
+$('#full').onclick=async()=>{
+ if(!cur)return;
+ const refused=()=>toast('Plein écran indisponible sur cet appareil.'),stage=$('#stage');
+ if(!stage.requestFullscreen)return refused();
+ try{await stage.requestFullscreen()}catch{return refused()}
+ // la séquence est redessinée à la taille de l'écran
+ playing=true;label();
+ if(idx===scenes().length-1&&t>=dur(scenes()[idx]))idx=0;
+ go(idx);keepAwake()
+};
+$('#stage').addEventListener('click',e=>{
+ if(!fullStage()||e.target.closest('video'))return;
+ playing?pause():play();keepAwake()
+});
+document.addEventListener('fullscreenchange',()=>{if(cur&&view==='watch'&&!fullStage())go(idx);keepAwake()});
 
 /* ---------- Navigation et bibliothèque ---------- */
 function show(v){
