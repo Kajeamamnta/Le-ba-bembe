@@ -89,7 +89,7 @@ const isAdmin=()=>currentUser?.role==='admin';
 function renderScene(stage,sc){
  stage.textContent='';stage.classList.remove('paused');
  if(!sc){stage.append(el('div',{className:'copy',style:'--k:.8;--tc:#fff;--ac:#ffc23d'},el('h2',{textContent:!loaded?'Chargement…':isAdmin()?'Aucune formation pour le moment':'Formation réservée'}),el('p',{textContent:!loaded?'':isAdmin()?'Créez la première dans l\'onglet Admin.':'Saisissez le code que l\'administrateur vous a remis.'})));return}
- if(sc.videoUrl){const v=el('video',{className:'media',src:sc.videoUrl,playsInline:true,controls:true,preload:'metadata'});const cue=el('div',{id:'cue'});const cues=parseSubs(sc.subs||'');
+ if(sc.videoUrl){const v=el('video',{className:'media',src:sc.videoUrl,playsInline:true,controls:true,controlsList:'nodownload',disablePictureInPicture:true,oncontextmenu:e=>e.preventDefault(),preload:'metadata'});const cue=el('div',{id:'cue'});const cues=parseSubs(sc.subs||'');
   v.ontimeupdate=()=>{cue.textContent='';const c=cc&&cues.find(c=>v.currentTime>=c.a&&v.currentTime<=c.b);if(c)cue.append(el('span',{textContent:c.text}))};
   v.onended=()=>{if(playing&&stage.id==='stage')go(idx+1)};v.onplay=()=>{if(stage.id==='stage'){playing=true;label()}};v.onpause=()=>{if(!v.ended&&stage.id==='stage'){playing=false;label()}};
   stage.append(v,cue);return}

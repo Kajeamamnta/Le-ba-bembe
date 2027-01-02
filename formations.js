@@ -1,9 +1,11 @@
 // ============================================================
 // 🎓 FORMATIONS : l'administrateur crée les formations et remet à chaque membre un code personnel.
 // Sans code valide, un membre ne reçoit aucune formation.
-// Les images et vidéos sont envoyées directement à Cloudinary.
+// Les images et vidéos sont envoyées à Cloudinary en accès privé ; le serveur vérifie
+// le droit du membre à chaque lecture.
 // ============================================================
 const crypto = require('crypto');
+const { Readable, pipeline } = require('stream');
 const cloud = require('./cloud');
 const ai = require('./ai');
 
@@ -42,7 +44,7 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
     const used = new Set(all().flatMap(mediaOf).map(m => m[1]));
     for (const [kind, id] of media) {
       if (used.has(id)) continue;
-      await cloud.destroy(kind, id).catch(e => console.error('Fichier de formation :', e.message));
+      await cloud.destroy(kind, id, 'authenticated').catch(e => console.error('Fichier de formation :', e.message));
     }
   }
 
@@ -58,13 +60,13 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
     const id = text(s[kind + 'Id'], 200);
     const bad = Object.assign(new Error('Fichier invalide'), { status: 400 });
     if (!id.startsWith(PREFIX) || !/^[\w-]+(\/[\w-]+)+$/.test(id)) throw bad;
-    let url = known.get(id);
-    if (!url) {
-      const info = await cloud.resource(kind, 'upload', id);
-      if (!info || info.bytes > MEDIA[kind].mb * 1024 * 1024) throw bad;
-      url = info.secure_url;
+    let file = known.get(id);
+    if (!file) {
+      const info = await cloud.resource(kind, 'authenticated', id);
+      if (!info || info.bytes > MEDIA[kind].mb * 1024 * 1024 || !/^[a-z0-9]{2,5}$/.test(info.format)) throw bad;
+      file = { format: info.format };
     }
-    return { ...clean, [kind + 'Id']: id, [kind + 'Url']: url };
+    return { ...clean, [kind + 'Id']: id, ...(file.format ? { [kind + 'Format']: file.format } : { [kind + 'Url']: file.url }) };
   }
 
   const save = async (req, res) => {
@@ -74,7 +76,7 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
       const title = text(req.body?.title, 120);
       const scenes = Array.isArray(req.body?.scenes) ? req.body.scenes.slice(0, 30) : [];
       if (!title || !scenes.length) return res.status(400).json({ success: false, message: 'Un titre et au moins une séquence sont obligatoires' });
-      const known = new Map(all().flatMap(f => f.scenes).flatMap(s => [[s.imageId, s.imageUrl], [s.videoId, s.videoUrl]]).filter(m => m[0]));
+      const known = new Map(all().flatMap(f => f.scenes).flatMap(s => Object.keys(MEDIA).filter(k => s[k + 'Id']).map(k => [s[k + 'Id'], { format: s[k + 'Format'], url: s[k + 'Url'] }])));
       const formation = {
         id: old?.id || crypto.randomUUID(), title, category: text(req.body.category, 60), description: text(req.body.description, 500),
         scenes: await Promise.all(scenes.map(s => scene(s, known)))
@@ -86,12 +88,72 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
       if (i >= 0) list[i] = formation; else list.push(formation);
       saveDB();
       await forget(removed);
-      res.json({ success: true, formations: all() });
+      res.json({ success: true, formations: shown(all()) });
     } catch (e) {
       console.error('Formation :', e.message);
       res.status(e.status || 502).json({ success: false, message: e.status ? e.message : 'Le Cloud ne répond pas. Réessayez.' });
     }
   };
+
+  // ---------- Fichiers protégés ----------
+  const key = cloud.deriveKey('fichiers-formation') || crypto.randomBytes(32).toString('hex');
+  const mac = v => crypto.createHmac('sha256', key).update(v).digest('base64url');
+  // Les membres reçoivent l'adresse de notre serveur, jamais celle du Cloud
+  const shown = list => list.map(f => ({
+    ...f,
+    scenes: f.scenes.map(s => {
+      const copy = { ...s };
+      for (const kind of Object.keys(MEDIA)) {
+        if (!s[kind + 'Id']) continue;
+        copy[kind + 'Url'] = `/api/formations-media/${kind}?id=${encodeURIComponent(s[kind + 'Id'])}`;
+        delete copy[kind + 'Format'];
+      }
+      return copy;
+    })
+  }));
+  // Laissez-passer gardé par le navigateur : un lien copié ne s'ouvre pas sur un autre appareil
+  function pass(req, res) {
+    const value = `${req.user.id}.${Date.now() + 12 * 3600e3}`;
+    const secure = req.headers?.['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `formation=${value}.${mac(value)}; Path=/api/formations-media; Max-Age=43200; HttpOnly; SameSite=Strict${secure}`);
+    return res;
+  }
+  function holder(req) {
+    const [, id, ends, sign] = /(?:^|;\s*)formation=([\w-]+)\.(\d+)\.([\w-]+)/.exec(req.headers.cookie || '') || [];
+    if (!id || Number(ends) < Date.now()) return null;
+    const expected = mac(`${id}.${ends}`);
+    if (sign.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sign), Buffer.from(expected))) return null;
+    return db.users.find(u => u.id === id && u.isActive) || null;
+  }
+
+  app.get('/api/formations-media/:kind', async (req, res) => {
+    const { kind } = req.params;
+    const user = holder(req);
+    const scene = user && Object.hasOwn(MEDIA, kind) && visible(user).flatMap(f => f.scenes).find(s => s[kind + 'Id'] === req.query.id);
+    if (!scene) return res.status(403).end();
+    try {
+      const id = scene[kind + 'Id'], format = scene[kind + 'Format'];
+      const headers = req.headers.range ? { Range: req.headers.range } : {};
+      let file = await fetch(format ? cloud.privateUrl(kind, id, format) : scene[kind + 'Url'], { headers });
+      // Secours si le Cloud refuse l'adresse signée
+      if (format && [401, 403, 404].includes(file.status)) file = await fetch(cloud.downloadUrl(kind, { public_id: id, format, type: 'authenticated' }), { headers });
+      if (!file.ok) {
+        console.error('Fichier de formation : Cloudinary', file.status);
+        return res.status(502).end();
+      }
+      res.status(file.status);
+      for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
+        if (file.headers.get(name)) res.setHeader(name, file.headers.get(name));
+      }
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Content-Disposition', 'inline');
+      // pipeline ferme la lecture chez Cloudinary si le membre quitte la page
+      pipeline(Readable.fromWeb(file.body), res, () => {});
+    } catch (e) {
+      console.error('Fichier de formation :', e.message);
+      if (!res.headersSent) res.status(502).end();
+    }
+  });
 
   // ---------- Codes d'accès ----------
   const codes = () => (Array.isArray(db.formationCodes) ? db.formationCodes : (db.formationCodes = []));
@@ -164,10 +226,10 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
     if (!valid(found)) return res.status(400).json({ success: false, message: 'Ce code a expiré. Demandez un nouveau code.' });
     found.usedAt = found.usedAt || Date.now();
     saveDB();
-    res.json({ success: true, expiresAt: found.expiresAt, formations: visible(req.user) });
+    pass(req, res).json({ success: true, expiresAt: found.expiresAt, formations: shown(visible(req.user)) });
   });
 
-  app.get('/api/formations', authenticate, (req, res) => res.json({ success: true, formations: visible(req.user) }));
+  app.get('/api/formations', authenticate, (req, res) => pass(req, res).json({ success: true, formations: visible(req.user) }));
   app.post('/api/formations', authenticate, requireAdmin, save);
   app.put('/api/formations/:id', authenticate, requireAdmin, save);
   app.delete('/api/formations/:id', authenticate, requireAdmin, async (req, res) => {
@@ -175,14 +237,14 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
     db.formations = all().filter(f => f !== old);
     saveDB();
     await forget(mediaOf(old));
-    res.json({ success: true, formations: all() });
+    res.json({ success: true, formations: shown(all()) });
   });
 
   app.post('/api/formations-sign', authenticate, requireAdmin, (req, res) => {
     const kind = req.body?.kind;
     if (!MEDIA[kind]) return res.status(400).json({ success: false, message: 'Type de fichier invalide' });
     if (!isCloudReady()) return res.status(503).json({ success: false, message: "L'envoi de fichiers n'est pas encore configuré." });
-    res.json({ success: true, maxMb: MEDIA[kind].mb, uploadUrl: `${cloud.API}/${kind}/upload`, fields: cloud.signed({ public_id: PREFIX + crypto.randomUUID(), allowed_formats: MEDIA[kind].formats }) });
+    res.json({ success: true, maxMb: MEDIA[kind].mb, uploadUrl: `${cloud.API}/${kind}/upload`, fields: cloud.signed({ public_id: PREFIX + crypto.randomUUID(), allowed_formats: MEDIA[kind].formats, type: 'authenticated' }) });
   });
 
   // L'IA rédige les séquences ; l'administrateur les relit avant d'enregistrer

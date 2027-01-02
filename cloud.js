@@ -51,9 +51,16 @@ async function resource(resourceType, type, publicId) {
 const downloadUrl = (resourceType, params) => `${API}/${resourceType}/download?` + new URLSearchParams(signed(params));
 
 const destroyVideo = publicId => destroy('video', publicId);
-async function destroy(resourceType, publicId) {
-  const res = await fetch(`${API}/${resourceType}/destroy`, { method: 'POST', body: new URLSearchParams(signed({ public_id: publicId, invalidate: 'true' })) });
+async function destroy(resourceType, publicId, type) {
+  const res = await fetch(`${API}/${resourceType}/destroy`, { method: 'POST', body: new URLSearchParams(signed({ public_id: publicId, invalidate: 'true', ...(type && { type }) })) });
   if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
+}
+
+// Adresse signée d'un fichier privé : elle reste sur le serveur, les membres ne la voient jamais
+function privateUrl(resourceType, publicId, format) {
+  const file = `${publicId}.${format}`;
+  const signature = crypto.createHash('sha1').update(file + apiSecret).digest('base64').replace(/\+/g, '-').replace(/\//g, '_').slice(0, 8);
+  return `https://res.cloudinary.com/${cloudName}/${resourceType}/authenticated/s--${signature}--/${file}`;
 }
 
 // Sauvegarde privée (inaccessible sans signature)
@@ -74,4 +81,4 @@ async function uploadBackup(text) {
   if (!res.ok) throw new Error(`Cloudinary ${res.status}`);
 }
 
-module.exports = { enabled, API, deriveKey, signed, resource, downloadUrl, destroyVideo, destroy, restoreBackup, uploadBackup };
+module.exports = { enabled, API, deriveKey, signed, resource, downloadUrl, destroyVideo, destroy, privateUrl, restoreBackup, uploadBackup };
