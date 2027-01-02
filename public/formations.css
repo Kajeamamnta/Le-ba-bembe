@@ -175,3 +175,18 @@
 
 #acad #pvw{aspect-ratio:16/10;max-height:230px}
 #acad .ac-models{max-height:230px}
+
+/* Modèles avec effets animés */
+#acad canvas.fx{pointer-events:none}
+#acad .m-feuxor>h2,#acad .m-feuxor.m-both>p{color:#fff3c4;text-shadow:0 0 .2em #ffb300,0 0 .6em #ff8f00;animation:mPop .8s both}
+#acad .m-flammes>h2,#acad .m-flammes.m-both>p{color:#fff8e1;font-family:Oswald,sans-serif;text-transform:uppercase;text-shadow:0 0 .15em #ff9100,0 -.08em .35em #ff3d00;animation:mPop .6s both}
+#acad .m-fumee>h2,#acad .m-fumee.m-both>p{color:#fff;letter-spacing:.06em;text-shadow:0 0 .4em rgba(200,190,255,.8);animation:mBlur 1.8s both}
+#acad .m-foudre>h2,#acad .m-foudre.m-both>p{color:#fff;font-style:italic;text-transform:uppercase;text-shadow:0 0 .15em #8ab4ff,0 0 .6em #3452d6;animation:mFlash 1.4s infinite}
+#acad .m-energie>h2,#acad .m-energie.m-both>p{color:#fff;text-shadow:0 0 .2em #ff4fe0,0 0 .6em #b026ff;animation:mLeft .8s both}
+#acad .m-pluieor>h2,#acad .m-pluieor.m-both>p{font-family:'Playfair Display',serif;color:#ffe9a8;text-shadow:0 0 .35em #c99700;animation:mBlur 1.5s both}
+#acad .m-projecteurs>h2,#acad .m-projecteurs.m-both>p{color:#fff;font-family:Oswald,sans-serif;text-transform:uppercase;text-shadow:0 .05em .3em rgba(255,255,255,.6);animation:mUp 1s both}
+#acad .m-rayons>h2,#acad .m-rayons.m-both>p{color:#fff;text-shadow:.05em .05em 0 #b45309,0 0 .4em #000;animation:mBoom .8s both}
+#acad .m-etoiles>h2,#acad .m-etoiles.m-both>p{color:#fff;text-shadow:0 0 .3em #9fd8ff;animation:mPop .8s both}
+#acad .m-coeurs>h2,#acad .m-coeurs.m-both>p{font-family:Dancing Script,cursive;color:#fff;text-shadow:0 0 .3em #ff2d75;animation:mBeat 1.3s ease-in-out infinite}
+#acad .m-neige>h2,#acad .m-neige.m-both>p{font-family:Lobster,cursive;color:#fff;text-shadow:0 0 .3em #4fc3f7;animation:mUp 1s both}
+#acad .m-fete>h2{color:#fff;text-shadow:0 0 .2em #ff4fa0}#acad .m-fete .l{animation:mBounce .9s both}
