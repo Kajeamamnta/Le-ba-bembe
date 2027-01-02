@@ -10,7 +10,8 @@ const LAYERS = {
   tree: ['treePanel', 'active', () => closeTree()],
   chat: ['chatWidget', 'active', () => document.getElementById('chatWidget').classList.remove('active')],
   ai: ['aiWidget', 'active', () => document.getElementById('aiWidget').classList.remove('active')],
-  calls: ['callPicker', 'open', () => closeCallPicker()]
+  calls: ['callPicker', 'open', () => closeCallPicker()],
+  formation: ['acadDrawer', 'open', () => closeFormation()]
 };
 const layerElement = name => document.getElementById(LAYERS[name][0]);
 const openLayers = () => Object.keys(LAYERS).filter(n => layerElement(n).classList.contains(LAYERS[n][1]));

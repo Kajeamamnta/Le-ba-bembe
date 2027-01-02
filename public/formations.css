@@ -1,0 +1,72 @@
+/* 🎓 Espace formation : tout est limité à #acad pour ne pas toucher au reste du site */
+#acad{--room:#0c0e18;--panel:#151826;--line:#2a2f45;--txt:#f3f4fb;--mute:#9aa0bd;--gold:#ffc23d;--blue:#5b7cff;--bad:#ff6b6b;font-family:system-ui,sans-serif}
+#acad *{box-sizing:border-box}
+#acad [hidden]{display:none!important}
+#acad button{font:inherit;cursor:pointer}
+#acadTab{position:fixed;right:0;top:50%;transform:translateY(-50%);width:34px;height:130px;border:0;background:transparent;z-index:995;touch-action:none;padding:0}
+#acadTab i{position:absolute;right:3px;top:25px;width:7px;height:80px;border-radius:9px;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.55);animation:acBlink 1.4s ease-in-out infinite}
+#acadTab b{position:absolute;right:9px;top:50%;width:16px;height:44px;margin-top:-22px;border-radius:44px 0 0 44px;border:2px solid rgba(0,0,0,.4);border-right:0;animation:acArc 2.1s ease-out infinite;opacity:0}
+#acadTab b:nth-of-type(2){animation-delay:.7s}#acadTab b:nth-of-type(3){animation-delay:1.4s}
+#acadTab.on i{animation:none;opacity:1;box-shadow:0 0 0 4px rgba(0,0,0,.15)}
+@keyframes acBlink{50%{opacity:.25}}
+@keyframes acArc{0%{transform:translateX(6px) scale(.5);opacity:.9}100%{transform:translateX(-14px) scale(1.15);opacity:0}}
+#acadVeil{position:fixed;inset:0;background:rgba(8,9,16,.5);opacity:0;pointer-events:none;transition:opacity .35s;z-index:8000}
+#acadVeil.open{opacity:1;pointer-events:auto}
+#acadDrawer{position:fixed;top:0;bottom:0;right:0;width:min(1060px,100%);background:var(--room);color:var(--txt);color-scheme:dark;z-index:8001;transform:translateX(105%);visibility:hidden;display:flex;flex-direction:column;text-align:left;transition:transform .55s cubic-bezier(.2,1.18,.35,1),visibility 0s .55s}
+#acadDrawer.open{transform:none;visibility:visible;transition:transform .55s cubic-bezier(.2,1.18,.35,1)}
+#acadDrawer.drag{transition:none;visibility:visible}
+#acadDrawer::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:60px;background:var(--room)}
+#acad .ac-head{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;touch-action:pan-y}
+#acad .ac-head strong{font-size:1.1rem;margin-right:auto}
+#acad .ac-nav{border:0;background:none;color:var(--mute);padding:8px;border-radius:8px;font-weight:600}
+#acad .ac-nav[aria-current=true]{background:var(--panel);color:var(--gold)}
+#acad .ac-scroll{overflow:auto;flex:1;padding:16px;overscroll-behavior:contain}
+#stage,#pvw{position:relative;width:100%;aspect-ratio:4/5;max-height:68vh;border-radius:14px;overflow:hidden;background:#101325;container-type:size}
+@media(min-width:700px){#stage,#pvw{aspect-ratio:16/9}}
+#acad canvas,#acad .media{position:absolute;inset:0;width:100%;height:100%}
+#acad .media{object-fit:cover;max-width:none}
+#acad video.media{object-fit:contain;background:#000}
+#acad img.media{animation:acKen 14s ease-out forwards}
+@keyframes acKen{from{transform:scale(1.02)}to{transform:scale(1.16) translate(-2%,-1.5%)}}
+#acad .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,6,14,.88),rgba(5,6,14,.25))}
+#acad .copy{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3cqmin;padding:8cqmin;overflow:hidden;overflow-wrap:anywhere}
+#acad .copy h2{font-size:calc(var(--k)*9cqmin);font-weight:800;line-height:1.08;margin:0;color:var(--tc);text-shadow:none}
+#acad .copy p{font-size:calc(var(--k)*4.4cqmin);line-height:1.45;margin:0;max-width:34ch;white-space:pre-line;color:var(--tc);opacity:.93}
+#acad .copy .rule{width:14cqmin;height:1cqmin;border-radius:9px;background:var(--ac);transform-origin:left;animation:acGrow .8s .25s both;flex:none}
+#acad .copy svg{width:18cqmin;height:18cqmin;flex:none;stroke:var(--ac);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#acad .copy svg *{stroke-dasharray:100;animation:acDraw 1.8s .2s both}
+@keyframes acGrow{from{transform:scaleX(0)}}@keyframes acDraw{from{stroke-dashoffset:100}}
+#acad .a-rise>h2,#acad .a-rise>p{animation:acRise .8s cubic-bezier(.2,.9,.3,1) both}#acad .a-rise>p{animation-delay:.35s}
+#acad .a-zoom>h2,#acad .a-zoom>p{animation:acZoom .9s cubic-bezier(.2,1.3,.4,1) both}#acad .a-zoom>p{animation-delay:.4s}
+#acad .a-slide>h2,#acad .a-slide>p{animation:acSlide .8s cubic-bezier(.2,.9,.3,1) both}#acad .a-slide>p{animation-delay:.3s}
+#acad .copy span.w{display:inline-block;animation:acRise .55s both}
+#acad .copy span.c{animation:acShow .01s both}
+@keyframes acRise{from{opacity:0;transform:translateY(5cqmin)}}@keyframes acZoom{from{opacity:0;transform:scale(.7)}}@keyframes acSlide{from{opacity:0;transform:translateX(-10cqmin)}}@keyframes acShow{from{opacity:0}}
+#acad .paused *{animation-play-state:paused!important}
+#cue{position:absolute;left:4%;right:4%;bottom:12%;text-align:center;pointer-events:none;font-size:clamp(13px,4cqmin,24px)}
+#cue span{background:rgba(0,0,0,.78);color:#fff;padding:.15em .5em;border-radius:5px;white-space:pre-line;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#bars{display:flex;gap:4px;margin:10px 0}
+#acad #bars button{flex:1;height:14px;border:0;background:none;padding:5px 0}
+#bars i{display:block;height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+#bars u{display:block;height:100%;width:0;background:var(--gold)}
+#acad .ac-ctrl{display:flex;gap:8px;flex-wrap:wrap}
+#acad .ac-btn{border:1px solid transparent;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--panel);color:var(--txt)}
+#acad .ac-btn.gold{background:var(--gold);color:#1a1300}
+#acad .ac-btn.ghost{background:transparent;border-color:var(--line)}
+#acad .ac-btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+#acad .ac-btn:disabled{opacity:.6}
+#acad .ac-meta h3{font-size:1.35rem;margin:18px 0 4px;color:var(--txt)}
+#acad .ac-meta p,#acad .hint{color:var(--mute);margin:0;line-height:1.5}
+#acad .ac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+#acad .ac-card{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:0;text-align:left;overflow:hidden}
+#acad .ac-card .th{height:96px;display:flex;align-items:flex-end;padding:10px;font-weight:700;font-size:.8rem;color:#fff}
+#acad .ac-card div+div{padding:10px 12px}#acad .ac-card b{display:block}#acad .ac-card small{color:var(--mute)}
+#acad .ac-card.sel{border-color:var(--gold)}
+#acad label{display:block;font-size:.8rem;font-weight:600;color:var(--mute);margin:10px 0 0}
+#acad input,#acad select,#acad textarea{width:100%;background:var(--room);border:1px solid var(--line);border-radius:8px;padding:10px;margin:4px 0 0;color:var(--txt);font:inherit;font-size:16px;box-shadow:none}
+#acad input[type=color]{height:44px;padding:4px}
+#acad .ac-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;min-width:0}
+#acad .ac-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 12px}
+#acad .ac-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+#acadMsg{position:fixed;left:16px;right:16px;bottom:90px;margin:auto;max-width:420px;background:#fff;color:#111;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:10004;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#acadTab i,#acadTab b,#acad img.media,#acad .copy *{animation:none!important}#acadTab b{opacity:.5}}

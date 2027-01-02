@@ -405,6 +405,7 @@ app.get('/api/media', authenticate, (req, res) => {
 videoRoutes(app, { db, saveDB, authenticate, isCloudReady: () => cloudReady });
 require('./publications')(app, { db, saveDB, authenticate, isCloudReady: () => cloudReady });
 require('./content')(app, { db, saveDB, authenticate, requireAdmin, isCloudReady: () => cloudReady });
+require('./formations')(app, { db, saveDB, authenticate, requireAdmin, isCloudReady: () => cloudReady });
 
 // PARAMÈTRES (Admin)
 app.get('/api/settings', authenticate, requireAdmin, (req, res) => {

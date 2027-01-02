@@ -78,4 +78,4 @@ function allow(userId, now = Date.now()) {
   return true;
 }
 
-module.exports = { enabled, ask, allow, translate, LANGUAGES };
+module.exports = { enabled, ask, generate: run, allow, translate, LANGUAGES };
