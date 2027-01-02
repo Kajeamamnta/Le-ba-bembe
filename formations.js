@@ -17,7 +17,7 @@ const SIZES = ['Petit', 'Moyen', 'Grand', 'Très grand'];
 const ICONS = ['aucune', 'ampoule', 'cible', 'croissance', 'équipe', 'fusée', 'bouclier', 'validé'];
 
 const EXAMPLE = {
-  id: 'exemple', title: 'Bienvenue à la formation (exemple)', category: 'Découverte', description: 'Une présentation animée à modifier ou supprimer.',
+  id: 'exemple', title: 'Bienvenue à la formation', category: 'Découverte', description: 'Une présentation animée de l’Académie.',
   scenes: [
     { title: 'Bienvenue', body: 'Un espace pour apprendre ensemble, entre membres.', size: 'Très grand', color: '#ffffff', accent: '#ffc23d', anim: 'zoom', bg: 'net', icon: 'équipe', seconds: 6 },
     { title: 'À votre rythme', body: "Mettez en pause, revenez en arrière et choisissez d'autres formations dans la bibliothèque.", size: 'Moyen', color: '#ffffff', accent: '#7ee0c3', anim: 'words', bg: 'waves', icon: 'cible', seconds: 8 },
@@ -36,7 +36,17 @@ module.exports = (app, { db, saveDB, authenticate, requireAdmin, isCloudReady })
   const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
   const color = (v, fallback) => (/^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
   // La base est restaurée après le démarrage : l'exemple n'est ajouté qu'au premier usage
-  const all = () => (Array.isArray(db.formations) ? db.formations : (db.formations = [structuredClone(EXAMPLE)]));
+  const all = () => tidy(Array.isArray(db.formations) ? db.formations : (db.formations = [structuredClone(EXAMPLE)]));
+  // La présentation déjà enregistrée perd sa mention « (exemple) » ; un titre modifié est conservé
+  function tidy(list) {
+    const f = list.find(x => x.id === 'exemple' && x.title === 'Bienvenue à la formation (exemple)');
+    if (f) {
+      f.title = EXAMPLE.title;
+      if (f.description === 'Une présentation animée à modifier ou supprimer.') f.description = EXAMPLE.description;
+      saveDB();
+    }
+    return list;
+  }
   const mediaOf = f => (f?.scenes || []).flatMap(s => [s.imageId && ['image', s.imageId], s.videoId && ['video', s.videoId]].filter(Boolean));
 
   // Supprime du Cloud les fichiers qu'aucune formation n'utilise plus
